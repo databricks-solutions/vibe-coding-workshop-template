@@ -128,10 +128,10 @@ Before the workshop, the organizer should deploy the workshop App and verify it 
 
 ```bash
 # Deploy the workshop app (run from the project root)
-databricks apps create --name workshop-guide --profile <your-profile>
+databricks apps create --name workshop-guide --profile <profile-name>
 
 # Verify the app is running
-databricks apps get --name workshop-guide --profile <your-profile>
+databricks apps get --name workshop-guide --profile <profile-name>
 ```
 
 Participants should be able to access the App URL from their browser once it's deployed.
@@ -276,9 +276,9 @@ databricks auth login --host https://<your-workspace-url> --profile <profile-nam
 
 A browser window opens; sign in and approve. The CLI saves the result as a profile in `~/.databrickscfg`.
 
-> **The profile can have any name.** Choose any `<profile-name>` you like (for example `workshop`), as long as you use the same name everywhere: in `user-config.yaml` (`workspace.profile`) and as `--profile <profile-name>` on every CLI command.
+> **The profile can have any name.** Choose any `<profile-name>` you like (for example `workshop`), as long as you use the same name wherever the workshop asks for it: as `--profile <profile-name>` on CLI commands, and when the workshop app's installer (`./vibe2value`, in the companion vibe-coding-workshop-app repo) records your profile (`workspace.profile` in its `user-config.yaml`).
 
-#### Fallback: personal access token (PAT)
+#### Step 11b: Fallback — personal access token (PAT)
 
 Use this only if OAuth login is not available to you.
 
@@ -310,17 +310,7 @@ Run the following command to confirm authentication:
 databricks current-user me --profile <profile-name>
 ```
 
-You should see your user name and email. You can also inspect the resolved credentials:
-
-```bash
-databricks auth env --profile <profile-name>
-```
-
-**Expected output** (values will vary; with OAuth you see the host and auth type rather than a `dapi` token):
-
-```
-{"env": {"DATABRICKS_HOST": "https://<your-workspace-url>", ...}}
-```
+You should see your user name and email.
 
 Additionally, verify you can list workspace contents:
 
@@ -384,7 +374,7 @@ Use this checklist to confirm everything is ready:
 | **Lakebase not available** | Admin needs to enable Lakebase in Workspace Settings > Compute > Lakebase (Step 5). |
 | **Workshop App fails to start** | Check that Lakebase is enabled, the AD group has the Consumer entitlement, and the app was deployed with correct permissions. Review app logs via `databricks apps get-logs --name workshop-guide`. |
 | **CLI install blocked by corporate policy** | Submit a software exception request through your IT portal. |
-| **`databricks auth env` returns an error** | Re-run `databricks auth login --host https://<your-workspace-url> --profile <profile-name>` (PAT users: regenerate the token and run `databricks configure --profile <profile-name>`). |
+| **`databricks current-user me` returns an error** | Re-run `databricks auth login --host https://<your-workspace-url> --profile <profile-name>` (PAT users: regenerate the token and run `databricks configure --profile <profile-name>`). |
 | **IDE AI features not working** | Verify your license/subscription is active and the correct model is selected. |
 
 ---
