@@ -1197,7 +1197,7 @@ databricks apps validate --profile $PROFILE
 All must pass before declaring chat history complete:
 
 - [ ] `CREATE SCHEMA chat` and all four tables created successfully (check deploy logs for `[Chat] Schema initialized`)
-- [ ] `npm run build` passes with zero TypeScript errors
+- [ ] `npm run lint && npm run typecheck && npm run build && npm test` passes with zero errors (use the script names in `package.json`; if the test script boots a local server, run it only after the first deploy, for the same reason as `apps validate`)
 - [ ] `GET /api/history` returns `{ data, hasMore }` (or `204` in ephemeral mode)
 - [ ] `GET /api/history?starting_after=<id>` returns the next page
 - [ ] `GET /api/messages/:chatId` returns message list with `traceId` populated on assistant messages

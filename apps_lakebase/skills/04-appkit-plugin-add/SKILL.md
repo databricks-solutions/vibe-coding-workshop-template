@@ -213,7 +213,7 @@ npx @databricks/appkit docs --full       # full index with all API entries
 | Check live plugin docs | `npx @databricks/appkit docs "<plugin>"` |
 | Get warehouse ID (for Analytics/Genie) | `databricks aitools tools get-default-warehouse --profile <P>` (fallback: `databricks warehouses list`) |
 | Generate query types (Analytics) | `npm run typegen` |
-| Validate app | `databricks apps validate` |
+| Validate app (optional, after first deploy; **warning:** it boots the AppKit server locally and, for Lakebase-backed apps, can create the app schema under YOUR identity instead of the app's service principal) | `databricks apps validate` |
 | Deploy | `databricks apps deploy --profile <P>` |
 
 ---

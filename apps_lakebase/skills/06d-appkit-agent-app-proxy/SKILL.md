@@ -570,10 +570,10 @@ export function useAgentChat() {
 
 ```bash
 cd apps_lakebase/$APP_NAME
-npm run build
+npm run lint && npm run typecheck && npm run build && npm test   # Must pass with zero errors
 ```
 
-Must pass with zero TypeScript errors before deploy. Do **not** run `npm run dev` yet unless `.env` has `AGENT_APP_URL` set.
+Must pass with zero lint, TypeScript, and test errors before deploy. Use the script names in your scaffold's `package.json`. If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`. Do **not** run `npm run dev` yet unless `.env` has `AGENT_APP_URL` set.
 
 ---
 
@@ -691,7 +691,7 @@ If you started on a Model Serving endpoint and are moving the agent to a Databri
 | Check Agent App URL | `databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json \| jq -r '.url'` |
 | Smoke test Agent App | `curl -X POST "${AGENT_URL%/}/invocations" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"Hello"}]}'` |
 | Validate bundle | `databricks bundle validate --profile "$PROFILE"` |
-| Build gate | `npm run build` |
+| Build gate | `npm run lint && npm run typecheck && npm run build && npm test` |
 | E2E test (4 probes) | `EXPECTED_USER_EMAIL=... MLFLOW_TRACING_SQL_WAREHOUSE_ID=... MLFLOW_TRACING_TABLE=<catalog>.<schema>.<prefix> bash apps_lakebase/skills/06d-appkit-agent-app-proxy/scripts/test-agent-app-proxy.sh --appkit-app $APPKIT_APP_NAME --agent-app $AGENT_APP_NAME --profile $PROFILE --expected-email $EXPECTED_USER_EMAIL` |
 | AppKit docs (live) | `npx @databricks/appkit docs "server"` |
 

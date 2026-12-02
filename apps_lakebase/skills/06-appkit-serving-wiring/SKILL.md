@@ -530,16 +530,16 @@ Choose based on your agent's output:
 
 ## Step 8: Build Gate
 
-**You MUST run `npm run build` and fix all errors before proceeding to deployment.**
+**You MUST run the quality gate and fix all errors before proceeding to deployment.**
 
 ```bash
 cd apps_lakebase/$APP_NAME
-npm run build
+npm run lint && npm run typecheck && npm run build && npm test   # Must pass with zero errors
 ```
 
-This validates all TypeScript, imports, and bundling without executing the code.
+This validates lint, all TypeScript, imports, and bundling, and runs the smoke test. Use the script names in your scaffold's `package.json`. If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`.
 
-> **Do NOT run `npm run dev` at this step** if you haven't deployed yet. The `serving()` plugin may throw `ConfigurationError` when `DATABRICKS_SERVING_ENDPOINT_NAME` is not set. These env vars are injected by the platform after the serving endpoint resource is bound. Use `npm run build` only for local validation. Runtime testing with `npm run dev` is available after deployment or after configuring `.env` with connection details.
+> **Do NOT run `npm run dev` at this step** if you haven't deployed yet. The `serving()` plugin may throw `ConfigurationError` when `DATABRICKS_SERVING_ENDPOINT_NAME` is not set. These env vars are injected by the platform after the serving endpoint resource is bound. Use the gate above only for local validation. Runtime testing with `npm run dev` is available after deployment or after configuring `.env` with connection details.
 
 ### What to Verify at This Step
 
@@ -646,7 +646,7 @@ Detailed callouts are embedded inline at the relevant step. This table is a comp
 |------|------------------|
 | Check live Serving docs | `npx @databricks/appkit docs "serving"` |
 | Check endpoint status | `databricks serving-endpoints get <name> --profile $PROFILE` |
-| Build gate | `npm run build` (must pass with zero errors) |
+| Build gate | `npm run lint && npm run typecheck && npm run build && npm test` (must pass with zero errors) |
 | Test invoke endpoint (after deploy) | `curl -s -X POST "$APP_URL/api/serving/invoke" -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" -d '{"messages":[{"role":"user","content":"Hello"}]}'` |
 | Test with script (after deploy) | `bash apps_lakebase/skills/06-appkit-serving-wiring/scripts/test-serving-endpoint.sh --base-url "$APP_URL"` |
 | Frontend streaming hook | `useServingStream({ messages }, { alias: "agent" })` |
