@@ -300,10 +300,11 @@ curl -s -o /dev/null -w "%{http_code}" http://localhost:8000
 - [ ] Backend (`server/server.ts`) uses `await createApp({ plugins: [server()] })` (not `.catch(console.error)`)
 - [ ] Frontend (`client/src/`) implements key pages with mock data
 - [ ] Loading/error/empty states on every data-driven component
-- [ ] `tests/smoke.spec.ts` uses `data-testid` selectors (not text/role); key page elements have `data-testid` attributes
+- [ ] The smoke test (whatever runner the scaffold ships — check `package.json`; typically `tests/smoke.spec.ts`) uses `data-testid` selectors (not text/role); key page elements have `data-testid` attributes
 - [ ] `@docs/ui_design.md` is created (parent docs folder)
 - [ ] `npm run dev` runs cleanly at `http://localhost:8000`
-- [ ] `databricks apps validate` passes (catches strict-mode TS errors and smoke test regressions that `npm run build` alone misses)
+- [ ] `npm run lint && npm run build && npm test` passes (lint, strict-mode TS errors, and smoke test regressions; use the script names in `package.json`)
+- [ ] (Optional) `databricks apps validate` — **warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
 - [ ] `.vibecoding-state.md` updated (see below)
 
 **Before finishing**, write (or append to) `apps_lakebase/$APP_NAME/.vibecoding-state.md` with:
@@ -831,10 +832,10 @@ Must show `@databricks/lakebase` in the dependency tree.
 
 ```bash
 cd apps_lakebase/$APP_NAME
-databricks apps validate --profile $PROFILE
+npm run lint && npm run build && npm test
 ```
 
-Must pass with no errors. Common issues: YAML indentation errors (use 2-space indent), missing `resources:` key. A warning about `valueFrom: postgres` not resolving is expected until Phase 2.
+Must pass with no errors. Common issues: YAML indentation errors (use 2-space indent), missing `resources:` key. `databricks apps validate --profile $PROFILE` is optional here. **Warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy. A warning about `valueFrom: postgres` not resolving is expected until Phase 2.
 
 ---
 
@@ -851,7 +852,7 @@ Your Lakebase plugin is configured. The Lakebase project will be created automat
 - [ ] `DB_SCHEMA` derived from `$APP_NAME` (hyphens to underscores)
 - [ ] `databricks.yml` has `postgres_projects` resource (no `postgres_branches` or `postgres_endpoints` — auto-created)
 - [ ] `app.yaml` has `LAKEBASE_ENDPOINT` with `valueFrom: postgres` and `DB_SCHEMA` as static value
-- [ ] `databricks apps validate` passes (warning about `valueFrom: postgres` is expected)
+- [ ] `npm run lint && npm run build && npm test` passes (optional `databricks apps validate` only after the first deploy; its `valueFrom: postgres` warning is expected before then)
 - [ ] `.vibecoding-state.md` updated (see below)
 
 **Before finishing**, append to `apps_lakebase/$APP_NAME/.vibecoding-state.md` with:
@@ -1263,13 +1264,13 @@ grep "valueFrom.*postgres" apps_lakebase/$APP_NAME/app.yaml && echo "LAKEBASE_EN
 grep "postgres_project" apps_lakebase/$APP_NAME/databricks.yml && echo "Bundle resources: OK"
 ```
 
-Then run the AppKit validator to catch schema or resource binding issues early:
+Then run the local quality gate:
 
 ```bash
-cd apps_lakebase/$APP_NAME && databricks apps validate --profile $PROFILE
+cd apps_lakebase/$APP_NAME && npm run lint && npm run build && npm test
 ```
 
-Fix any validation errors before deploying.
+Fix any errors before deploying. `databricks apps validate --profile $PROFILE` is optional. **Warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
 
 You should see `valueFrom: postgres` for `LAKEBASE_ENDPOINT` in `app.yaml` and `postgres_projects` in `databricks.yml`. The platform auto-injects `PGHOST`, `PGPORT`, `PGDATABASE`, `PGSSLMODE` from the bundle resource binding — these should NOT appear as static values in `app.yaml`.
 
@@ -1374,7 +1375,7 @@ The primary readiness signal is `compute_status.state: ACTIVE`. Expect `app_stat
 
 DO NOT guess request body fields or assume standard REST endpoints exist (e.g., `GET /api/bookings` may not exist even if `POST /api/bookings` does).
 
-> **Smoke test selectors:** If the app includes `tests/smoke.spec.ts` (from AppKit scaffold), update heading and text selectors to match your app's actual content before running `databricks apps validate`. The default template assertions will fail for custom apps. See [testing.md](https://github.com/databricks/databricks-agent-skills/blob/main/skills/databricks-apps/references/testing.md).
+> **Smoke test selectors:** If the app includes `tests/smoke.spec.ts` (from AppKit scaffold), update heading and text selectors to match your app's actual content before running the smoke test (`npm test`). The default template assertions will fail for custom apps. See [testing.md](https://github.com/databricks/databricks-agent-skills/blob/main/skills/databricks-apps/references/testing.md).
 
 ---
 

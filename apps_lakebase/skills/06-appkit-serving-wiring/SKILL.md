@@ -423,7 +423,7 @@ AppKit.server.extend((app) => {
       // Post-process the result here (see Step 7)
       res.json(result);
     } catch (err) {
-      console.warn(`[Serving] /api/ask-agent error: ${err}`);
+      console.warn(`[Serving] /api/ask-agent error: ${err instanceof Error ? err.message : String(err)}`);
       res.status(500).json({ error: "Agent request failed" });
     }
   });
@@ -452,7 +452,7 @@ app.post("/api/ask-agent/stream", async (req, res) => {
     res.write("data: [DONE]\n\n");
     res.end();
   } catch (err) {
-    res.write(`data: ${JSON.stringify({ error: String(err) })}\n\n`);
+    res.write(`data: ${JSON.stringify({ error: err instanceof Error ? err.message : String(err) })}\n\n`);
     res.end();
   }
 });

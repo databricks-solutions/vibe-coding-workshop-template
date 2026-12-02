@@ -139,7 +139,7 @@ AppKit.server.extend((app) => {
         source: "agent",
       });
     } catch (err) {
-      console.warn(`[Serving] /api/agent-search fallback: ${err}`);
+      console.warn(`[Serving] /api/agent-search fallback: ${err instanceof Error ? err.message : String(err)}`);
       res.json({ query: "", summary: "", results: [], total: 0, source: "fallback" });
     }
   });

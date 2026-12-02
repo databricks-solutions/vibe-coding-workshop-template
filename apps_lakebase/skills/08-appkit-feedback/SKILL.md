@@ -356,7 +356,7 @@ AppKit.server.extend((app) => {
       } catch (err) {
         console.warn("[Feedback] MLflow API call failed:", err);
         mlflowStatus = "mlflow_error";
-        mlflowError = String(err);
+        mlflowError = err instanceof Error ? err.message : String(err);
       }
     } else if (!traceId) {
       mlflowStatus = "no_trace_id";

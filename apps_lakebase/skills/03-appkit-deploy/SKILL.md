@@ -226,15 +226,17 @@ grep "name:" $APP_NAME/databricks.yml | head -2
 
 Note: The AppKit scaffold does not include a `name:` field in `app.yaml` — the app name is defined only in `databricks.yml` under `bundle.name` and `resources.apps`.
 
-Run the AppKit validator to check `app.yaml` schema, resource bindings, and manifest validity:
+Run the local quality gate (required) — use the script names in the scaffold's `package.json`:
 
 ```bash
-cd $APP_NAME && databricks apps validate --profile $PROFILE
+cd $APP_NAME && npm run lint && npm run build && npm test
 ```
 
 Fix any reported errors before proceeding.
 
-> **Client note — Genie Code:** `databricks apps validate` is **hard-blocked** via `runDatabricksCli` (not allow-listed). Skip this gate on Genie Code. The platform runs the same validation server-side during the build pipeline, but those build logs are **not readable from compute** — `databricks apps logs <name>` returns an OAuth-token error. Read the authoritative schema/compile signal at **`<app-url>/logz` in a browser** (where you are already authenticated) instead.
+Optionally, `databricks apps validate --profile $PROFILE` also checks `app.yaml` schema, resource bindings, and manifest validity. **Warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
+
+> **Client note — Genie Code:** `databricks apps validate` is **hard-blocked** via `runDatabricksCli` (not allow-listed). Skip `apps validate` on Genie Code. The platform runs the same validation server-side during the build pipeline, but those build logs are **not readable from compute** — `databricks apps logs <name>` returns an OAuth-token error. Read the authoritative schema/compile signal at **`<app-url>/logz` in a browser** (where you are already authenticated) instead.
 
 **Cross-validate `valueFrom` references against `databricks.yml` resources.** Every `valueFrom:` in `app.yaml` must have a matching resource declaration in `databricks.yml`. If not, `databricks apps deploy` (which runs `bundle deploy` internally) will fail to resolve the resource and the env var will be empty at runtime.
 
@@ -455,7 +457,7 @@ Repeat up to 3 times. If errors persist after 3 attempts, report them for manual
 | App loses resources after `stop` then `start` | `stop`/`start` cycle detaches manually-attached resources (e.g., postgres) | Avoid `stop`/`start` for apps with non-bundle resources. Redeploy instead. |
 | `databricks api put/patch` with complex JSON silently fails | The CLI `api` subcommand does not reliably handle nested JSON payloads | Use `curl` with bearer token for REST API calls that require complex JSON bodies |
 | `error resolving resource postgres for env LAKEBASE_ENDPOINT: resource postgres not found` | `app.yaml` uses `valueFrom: postgres` but no `postgres` resource declared in `databricks.yml`; `bundle deploy` stripped manually-attached resources | Add `postgres_project`/`postgres_branch`/`postgres_endpoint` resources to `databricks.yml` app definition; see `05-appkit-lakebase-wiring` skill prerequisites |
-| `app.yaml` syntax / validation error | Invalid YAML or bad `valueFrom` reference | Run `databricks apps validate --profile $PROFILE` to diagnose |
+| `app.yaml` syntax / validation error | Invalid YAML or bad `valueFrom` reference | Re-check the YAML and `valueFrom` names against `databricks.yml`; optionally run `databricks apps validate --profile $PROFILE` (after the first deploy for Lakebase apps — it boots the app locally) |
 | Env vars not available at startup | `command` does not run in a shell; env vars outside `app.yaml` are inaccessible | Define all needed variables in `app.yaml`'s `env` section |
 | `PERMISSION_DENIED` after deploy | SP missing permissions on declared resources | Ensure resources in `databricks.yml` have `permission` field; platform auto-grants on deploy |
 | `File is larger than 10485760 bytes` | Bundled file exceeds 10 MB limit | Use `requirements.txt`/`package.json` for deps; do not bundle large artifacts |
@@ -499,7 +501,8 @@ If the limit error persists, repeat with the next oldest stopped app — but sto
 | Task | Command |
 |------|---------|
 | Build | `npm run build` |
-| Validate config | `databricks apps validate --profile $PROFILE` |
+| Local gate | `npm run lint && npm run build && npm test` |
+| Validate config (optional, after first deploy) | `databricks apps validate --profile $PROFILE` |
 | Deploy (full) | `databricks apps deploy --profile $PROFILE` |
 | Deploy (skip build) | `databricks apps deploy --skip-build --profile $PROFILE` |
 | Sync code only (no restart) | `databricks bundle deploy --profile $PROFILE` |

@@ -247,7 +247,7 @@ app.get("/api/products", async (req, res) => {
 
     res.json({ data, source: "live" });
   } catch (err) {
-    console.warn(`[Lakebase] /api/products fallback: ${err}`);
+    console.warn(`[Lakebase] /api/products fallback: ${err instanceof Error ? err.message : String(err)}`);
     res.json({ data: MOCK_PRODUCTS, source: "mock" });
   }
 });

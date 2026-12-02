@@ -546,7 +546,7 @@ export function useAgentChat() {
         }
       }
     } catch (err) {
-      setError(String(err));
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setStreaming(false);
     }

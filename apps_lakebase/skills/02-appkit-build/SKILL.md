@@ -422,11 +422,12 @@ Before declaring the build complete:
 - [ ] `npm run typegen` has been run after all SQL files are finalized
 - [ ] All query parameters wrapped in `useMemo`
 - [ ] Loading/error/empty states on every data component
-- [ ] `tests/smoke.spec.ts` uses `data-testid` selectors (not text/role); key elements have `data-testid` attributes
+- [ ] The smoke test (whatever runner the scaffold ships — check `package.json`; typically `tests/smoke.spec.ts`) uses `data-testid` selectors (not text/role); key elements have `data-testid` attributes
 - [ ] Static demo data renders correctly (swap to live data happens in the **Wire Lakebase Backend** step)
 - [ ] `npx tsc --noEmit` passes with zero TypeScript errors (catches unused imports, missing types that block deployment)
 - [ ] `npm run dev` runs cleanly at `http://localhost:8000`
-- [ ] `databricks apps validate --profile $PROFILE` passes (catches strict-mode TS errors and smoke test regressions that `npm run build` alone misses)
+- [ ] `npm run lint && npm run build && npm test` passes (lint catches the scaffold's typed-ESLint rules, build catches strict-mode TS errors, test catches smoke test regressions). Use the script names in `package.json`.
+- [ ] (Optional) `databricks apps validate --profile $PROFILE` — **warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy. Skipped on Genie Code.
 
 ---
 

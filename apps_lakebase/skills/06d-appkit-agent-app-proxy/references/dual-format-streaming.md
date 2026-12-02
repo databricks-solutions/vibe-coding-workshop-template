@@ -156,7 +156,7 @@ export async function streamAgent(
     }
     onDone?.();
   } catch (err) {
-    onError?.(String(err));
+    onError?.(err instanceof Error ? err.message : String(err));
   } finally {
     reader.releaseLock();
   }

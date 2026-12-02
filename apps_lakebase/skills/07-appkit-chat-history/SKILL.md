@@ -342,9 +342,10 @@ AppKit.server.extend((app) => {
   app.get("/api/history", async (req, res) => {
     try {
       const userId = await ensureUser(req);
-      const limit = Math.min(parseInt(req.query.limit as string) || 20, 100);
-      const startingAfter = req.query.starting_after as string | undefined;
-      const endingBefore = req.query.ending_before as string | undefined;
+      // `int`/`str` narrow Express's `unknown` query values (see 05-appkit-lakebase-wiring, "Narrowing Express inputs")
+      const limit = Math.min(int(req.query.limit, 20), 100);
+      const startingAfter = str(req.query.starting_after) || undefined;
+      const endingBefore = str(req.query.ending_before) || undefined;
 
       let sql: string;
       let params: unknown[];
@@ -621,7 +622,7 @@ AppKit.server.extend((app) => {
       res.end();
     } catch (err) {
       console.error("[Chat] Stream error:", err);
-      res.write(`data: ${JSON.stringify({ type: "error", error: String(err) })}\n\n`);
+      res.write(`data: ${JSON.stringify({ type: "error", error: err instanceof Error ? err.message : String(err) })}\n\n`);
       res.end();
     }
 

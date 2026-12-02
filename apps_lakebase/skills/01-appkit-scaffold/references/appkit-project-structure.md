@@ -83,9 +83,12 @@ The dev server starts on `http://localhost:8000` with:
 ### 3. Build and Validate
 
 ```bash
-npm run build
-databricks apps validate
+npm run lint && npm run build && npm test
 ```
+
+`databricks apps validate` is optional. `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
+
+Use the script names in your scaffold's `package.json`; the list below is abridged and the scaffold also ships `lint` and `test` scripts.
 
 ### 4. Deploy
 
