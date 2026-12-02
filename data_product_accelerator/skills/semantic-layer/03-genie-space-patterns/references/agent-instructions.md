@@ -270,7 +270,7 @@ Tells Genie to assist with value formatting for the column. Apply to **all dimen
 
 ### enable_entity_matching
 
-Tells Genie to perform fuzzy entity name matching for the column. Apply to **text/categorical
+Tells Genie to build a value dictionary and perform entity name matching for the column (replaces v1 `build_value_dictionary`). Apply to **text/categorical
 columns that users filter by** — names, codes, flags, statuses.
 
 ```json
@@ -290,8 +290,8 @@ columns that users filter by** — names, codes, flags, statuses.
 | Text name (person, place) | ✅ | ✅ |
 | Categorical flag (Y/N) | ✅ | ✅ |
 | Code (zone_code) | ✅ | ❌ |
-| Numeric measure (sales) | ❌ | ❌ | ❌ | ❌ |
-| Percentage measure | ❌ | ❌ | ❌ | ❌ |
+| Numeric measure (sales) | ❌ | ❌ |
+| Percentage measure | ❌ | ❌ |
 
 ### Synonym Placement
 
