@@ -90,7 +90,7 @@ the index, plus `USE CATALOG` / `USE SCHEMA` on parent objects.
 
 ### `DatabricksLakebase`
 
-Not usable with current Lakebase. `DatabricksLakebase` accepts only `database_instance_name` (a Lakebase Provisioned instance), and Lakebase Provisioned is retired; MLflow has no resource type for Lakebase Autoscaling projects. For agent memory on Lakebase, deploy the agent as a Databricks App and bind the `postgres` app resource (branch + database) — see [A5: Lakebase Memory](../../05-lakebase-memory/SKILL.md).
+Not usable with current Lakebase. `DatabricksLakebase` accepts only `database_instance_name` (a Lakebase Provisioned instance), and Lakebase Provisioned is retired; MLflow has no resource type for Lakebase Autoscaling projects. For agent memory on Lakebase, deploy the agent as a Databricks App and bind the `postgres` app resource (branch + database) — see `genai-agents/tracks/A-custom-agent-apps/05-lakebase-memory/SKILL.md` (A5: Lakebase Memory).
 
 The properties below describe the legacy resource for reference only:
 

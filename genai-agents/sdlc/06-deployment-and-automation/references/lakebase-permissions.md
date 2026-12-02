@@ -203,7 +203,7 @@ migrate to the `postgres` equivalents below.
 Lakebase Autoscaling **is** expressible in `databricks.yml`: declare the
 project with `postgres_projects` and bind it to the app with the `postgres`
 app resource (branch + database). See
-[`plugin-lakebase.md`](../../../../apps_lakebase/skills/04-appkit-plugin-add/references/plugin-lakebase.md)
+`apps_lakebase/skills/04-appkit-plugin-add/references/plugin-lakebase.md`
 for the two-phase flow (create the project, then read the database resource ID
 back from `databricks postgres list-databases`).
 
