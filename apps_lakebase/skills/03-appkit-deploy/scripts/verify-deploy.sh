@@ -72,7 +72,7 @@ WAIT=5
 for i in $(seq 1 "$MAX_RETRIES"); do
   APP_JSON=$(databricks apps get "$APP_NAME" --output json --profile "$PROFILE" 2>/dev/null || echo "{}")
   COMPUTE_STATE=$(echo "$APP_JSON" | jq -r '.compute_status.state // "UNKNOWN"')
-  APP_STATUS=$(echo "$APP_JSON" | jq -r '.status.state // "null"')
+  APP_STATUS=$(echo "$APP_JSON" | jq -r '.app_status.state // "null"')
 
   echo "Check $i/$MAX_RETRIES: compute=$COMPUTE_STATE status=$APP_STATUS" >&2
 

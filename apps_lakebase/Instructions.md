@@ -622,7 +622,7 @@ graph LR
 {
   "name": "{user_app_name}",
   "url": "https://{user_app_name}.{workspace_url}",
-  "status": {
+  "app_status": {
     "state": "RUNNING",
     "message": "Application is running"
   },
@@ -631,7 +631,7 @@ graph LR
 }
 ```
 
-> **Note:** You may see `"state": null` immediately after deploy. This is normal — verify with `compute_status.state: "ACTIVE"` and check logs for a healthy server startup.
+> **Note:** Verify with `app_status.state: "RUNNING"` and `compute_status.state: "ACTIVE"`, and check logs for a healthy server startup. A successful deploy message alone does not mean the app is running.
 
 **App logs — healthy startup:**
 
@@ -1352,13 +1352,13 @@ After the skill completes, verify the app status is RUNNING before testing:
 
 ```bash
 # Verify app is running before testing
-databricks apps get $APP_NAME --output json --profile $PROFILE | jq '{status: .status.state, compute: .compute_status.state, url: .url}'
+databricks apps get $APP_NAME --output json --profile $PROFILE | jq '{app: .app_status.state, compute: .compute_status.state, url: .url}'
 
 APP_URL=$(databricks apps get $APP_NAME --output json --profile $PROFILE | jq -r '.url')
 echo "App URL: $APP_URL"
 ```
 
-The primary readiness signal is `compute_status.state: ACTIVE`. `status.state` may remain `null` in some CLI versions or workspace configurations — this is normal and does not indicate a problem. If `compute` is not `ACTIVE`, wait 30 seconds and re-check.
+The primary readiness signal is `compute_status.state: ACTIVE`. Expect `app_status.state: RUNNING` (there is no `.status.state` field on `apps get`). A successful `databricks apps deploy` does not by itself mean the app is running — confirm with this check. If `compute` is not `ACTIVE`, wait 30 seconds and re-check.
 
 **Warning:** `databricks bundle deploy` resets the app's resource list to match `databricks.yml`. If no code changes are needed since the **Wire Lakebase Backend** step, you may skip redeployment — the app is already running.
 

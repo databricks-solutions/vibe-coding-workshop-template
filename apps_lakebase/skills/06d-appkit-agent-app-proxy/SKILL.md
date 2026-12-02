@@ -195,7 +195,7 @@ See [`references/dual-format-streaming.md`](references/dual-format-streaming.md)
 1. Agent App is deployed and in `RUNNING` state:
 
    ```bash
-   databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json | jq -r '.status.state'
+   databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json | jq -r '.app_status.state'
    ```
 
    Expect `RUNNING`. If not, complete [Track A Prompt 17](../../../example/skyloyalty/WALKTHROUGH.md#prompt-17---deploy-agent) before continuing.
@@ -687,7 +687,7 @@ If you started on a Model Serving endpoint and are moving the agent to a Databri
 
 | Task | Command / Pattern |
 |------|------------------|
-| Check Agent App status | `databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json \| jq -r '.status.state'` |
+| Check Agent App status | `databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json \| jq -r '.app_status.state'` |
 | Check Agent App URL | `databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json \| jq -r '.url'` |
 | Smoke test Agent App | `curl -X POST "${AGENT_URL%/}/invocations" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"Hello"}]}'` |
 | Validate bundle | `databricks bundle validate --profile "$PROFILE"` |

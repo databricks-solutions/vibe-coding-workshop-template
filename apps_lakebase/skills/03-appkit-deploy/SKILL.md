@@ -140,6 +140,7 @@ When `databricks apps deploy` pushes code to the platform, the following sequenc
 - **NEVER** modify the scaffold's `package.json` dependency versions, aliases, or overrides. If `rolldown-vite`, `@playwright/test`, or other packages were included by `databricks apps init`, leave them as-is — the scaffold is tested to deploy on the platform.
 - **DO** let scaffolded `prebuild` hooks run (`appkit sync`, `appkit generate-types`). Warnings about `@ast-grep/napi` are harmless and guarded by `2>/dev/null; true`.
 - **DO** note that `databricks bundle deploy` (and `databricks apps deploy` which calls it internally) uses `.gitignore` patterns for file exclusion — NOT `.databricksignore`.
+- **DO** anchor root-only ignore rules. Unanchored rules in a parent repo's `.gitignore` (e.g. Python-style `lib/`) also exclude matching folders inside the app (e.g. `client/src/lib/`), so the platform build fails with `TS2307 Cannot find module '../lib/...'` while local builds pass. Write `/lib/` instead of `lib/`.
 
 **Authoritative source:** [Databricks Apps deploy — deployment logic](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/deploy) and [post-deployment behavior](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/app-runtime).
 
@@ -353,10 +354,12 @@ Wait for completion — typically 1-3 minutes for redeployments, 3-5 minutes for
 Verify the app is running before proceeding:
 
 ```bash
-databricks apps get $APP_NAME --output json --profile $PROFILE | jq '{status: .status.state, compute: .compute_status.state}'
+databricks apps get $APP_NAME --output json --profile $PROFILE | jq '{app: .app_status.state, compute: .compute_status.state}'
 ```
 
-> **Note:** `status.state` may be `null` for up to 60 seconds after deployment even when the app is healthy. The definitive health signal is `compute_status.state: "ACTIVE"` plus clean logs showing the server is listening. If `compute` is `ACTIVE` but `status` is `null`, the app is running — proceed to Step 4.
+> **Note:** Expect `app: "RUNNING"` (`app_status.state`) and `compute: "ACTIVE"` (`compute_status.state`). `compute_status.state: "ACTIVE"` is the definitive health signal, together with clean logs showing the server is listening. (There is no `.status.state` field on `apps get`; use `.app_status.state`.)
+
+> **A successful deploy is not a running app.** `databricks apps deploy` printing success (exit 0, "App started successfully") does not mean the app process is running. Always confirm with the `apps get` check above, and read `databricks apps logs $APP_NAME --profile $PROFILE` if it is not `RUNNING`/`ACTIVE`.
 
 If `compute` is not `ACTIVE`, wait 30 seconds and re-check. Use `databricks apps logs $APP_NAME --follow --profile $PROFILE` to stream logs in real-time instead of polling repeatedly.
 
