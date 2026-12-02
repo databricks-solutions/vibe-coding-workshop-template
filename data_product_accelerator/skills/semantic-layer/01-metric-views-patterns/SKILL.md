@@ -174,6 +174,10 @@ $$
 | `join_type` | Unsupported | ❌ Remove — defaults to LEFT OUTER JOIN |
 | `table` (in joins) | `Missing required creator property 'source'` | ✅ Use `source` instead |
 
+### ⚠️ Per-column comments need `version: "1.1"`
+
+Under YAML spec **v0.1**, dimensions and measures accept only `name`, `expr`, and `window`. A per-column `comment` fails with `Unrecognized field "comment" … 3 known properties` (name, expr, window), and so do `display_name`, `format`, and `synonyms`. A v0.1 metric view's columns cannot carry comments. Describe them in the view-level comment (the `COMMENT` clause or top-level `comment:`), which works in every version. To comment each column, set `version: "1.1"` (DBR 17.2+), as the templates in this skill do.
+
 ### ⚠️ MANDATORY: Pre-Creation Schema Validation
 
 **ALWAYS validate schemas BEFORE creating metric view YAML. 100% of deployment failures are preventable schema issues.**

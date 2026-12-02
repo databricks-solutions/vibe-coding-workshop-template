@@ -246,6 +246,8 @@ Serverless provides auto-scaling, instant startup, and cost-efficient idle timed
 - `COMMENT ON TABLE` with a business-friendly description
 - `COMMENT ON COLUMN` for every column, including dimension values and business context
 
+Declare these comments where the table is built (the Gold design YAML `description`, the Silver `@dlt.table(schema=...)`). A rebuild with `CREATE OR REPLACE` or a pipeline update drops comments added by hand. Metric views on YAML spec v0.1 are excepted: their columns cannot carry comments (`version: "1.1"` can), so rely on the view-level comment.
+
 See [Table Documentation Skill](../../gold/design-workers/06-table-documentation/SKILL.md) for comment standards.
 
 **❌ WRONG:**

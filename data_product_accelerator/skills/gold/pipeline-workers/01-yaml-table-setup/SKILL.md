@@ -104,7 +104,9 @@ columns:
 | `name` | Yes | Column name |
 | `type` | Yes | SQL data type (STRING, INT, BIGINT, TIMESTAMP, etc.) |
 | `nullable` | No | Default: `true`. Set `false` for NOT NULL |
-| `description` | No | Column comment (LLM-friendly description) |
+| `description` | Yes | Column comment (LLM-friendly description) |
+
+**Column comments come only from `description`.** The setup script runs `CREATE OR REPLACE TABLE`, which resets every column comment to what the DDL says. A column with no `description` gets no comment, and any comment applied by hand later (`ALTER TABLE ... ALTER COLUMN ... COMMENT`, Catalog Explorer, AI-generated comments) is lost on the next job run. Write a `description` for every column in the YAML.
 
 ### Supported Data Types
 
@@ -397,6 +399,7 @@ When using YAML-driven setup:
 - [ ] PyYAML dependency in job environment
 - [ ] All required columns have `name` and `type`
 - [ ] Primary key columns marked `nullable: false`
+- [ ] Every column has a `description` (the DDL is the only source of column comments; hand-applied comments are lost on rerun)
 - [ ] Column descriptions are LLM-friendly
 - [ ] FK constraints handled in separate script (not in YAML)
 - [ ] Domain parameter supports 'all' or specific domain

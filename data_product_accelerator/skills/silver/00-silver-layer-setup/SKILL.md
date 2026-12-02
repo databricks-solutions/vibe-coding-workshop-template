@@ -203,6 +203,25 @@ def silver_transactions():
 
 **Which to use?** Databricks documents `dp` as the recommended API and both `@dp.expect_all_or_drop()` and `@dp.expect_all()` exist. We keep `import dlt` as this skill's standard only so the rules loader and decorators stay uniform across the framework — **not** because `dp` lacks expectations. To migrate: change `import dlt` → `from pyspark import pipelines as dp`, `@dlt.` → `@dp.`, and `dlt.read_stream(x)` → `spark.readStream.table(x)`. See the [Lakeflow pipelines Python reference](https://docs.databricks.com/aws/en/ldp/developer/python-ref) for the full decorator mapping.
 
+### Column comments: declare them in the table definition
+
+The pipeline rewrites Silver tables on each run, so column comments applied by hand afterwards are lost. Put them in `@dlt.table(schema=...)` as a DDL string with a `COMMENT` per column (`schema=` must list every returned column with its type):
+
+```python
+@dlt.table(
+    name="silver_transactions",
+    schema="""
+        transaction_id STRING NOT NULL COMMENT 'Unique transaction identifier from POS. Business key.',
+        store_number STRING COMMENT 'Store where the sale happened. FK to silver_store_dim.',
+        processed_timestamp TIMESTAMP COMMENT 'When the Silver pipeline processed the record.'
+    """,
+    table_properties={...},  # standard Silver properties (see Non-Negotiable Defaults)
+    cluster_by_auto=True,
+)
+```
+
+See `references/silver-table-patterns.md` → "Column Comments Live in the Table Definition".
+
 ---
 
 ## File Structure

@@ -524,7 +524,7 @@ Before adding assets to Genie Space:
 - [ ] No duplicate or redundant assets
 - [ ] ONLY Gold layer assets included (no Silver/Bronze)
 - [ ] Every table has TABLE COMMENT (verified via information_schema)
-- [ ] Every column has COLUMN COMMENT (zero NULLs)
+- [ ] Every column has COLUMN COMMENT (zero NULLs; v0.1 metric view columns excepted — the spec cannot carry them)
 - [ ] All column names are descriptive (no abbreviations)
 - [ ] Column configs include `enable_format_assistance` / `enable_entity_matching` flags
 - [ ] Synonyms in column_configs or metric view YAML (not in UC COMMENTs)

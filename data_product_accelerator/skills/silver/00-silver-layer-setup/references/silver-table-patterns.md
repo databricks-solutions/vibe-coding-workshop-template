@@ -92,6 +92,8 @@ def get_bronze_table(table_name):
     name="silver_{entity}",
     comment="""LLM: Silver layer {entity_description} with data quality rules loaded from 
     Delta table, streaming ingestion, and business rule validation""",
+    # Column comments: declare them here (see "Column Comments Live in the Table Definition")
+    # schema="""{column} {TYPE} COMMENT '{description}', ...""",
     table_properties={
         # ⚠️ MUST read databricks-table-properties/SKILL.md for complete Silver properties
         "quality": "silver",
@@ -338,6 +340,30 @@ def silver_transactions_quarantine():
         .withColumn("quarantine_timestamp", current_timestamp())
     )
 ```
+
+---
+
+## Column Comments Live in the Table Definition
+
+The pipeline owns the Silver tables and rewrites them on each update and full refresh. A column comment added afterwards (`ALTER TABLE ... ALTER COLUMN ... COMMENT`, Catalog Explorer, AI-generated comments) is lost on the next run. Declare column comments in the `@dlt.table` definition with a `schema=` DDL string that has a `COMMENT` per column:
+
+```python
+@dlt.table(
+    name="silver_store_dim",
+    comment="LLM: Silver layer store dimension ...",
+    schema="""
+        store_number STRING NOT NULL COMMENT 'Store identifier from the source system. Business key.',
+        store_name STRING COMMENT 'Store display name.',
+        state STRING COMMENT 'Two-letter US state code, upper-cased and trimmed in Silver.',
+        store_business_key STRING COMMENT 'SHA256 of store_number and store_name.',
+        processed_timestamp TIMESTAMP COMMENT 'When the Silver pipeline processed the record.'
+    """,
+    table_properties={...},
+    cluster_by_auto=True
+)
+```
+
+`schema=` is the complete schema: list every column the function returns, with matching types, or the update fails. Take the column list and comments from the design, and add a line whenever a transformation adds a column.
 
 ---
 

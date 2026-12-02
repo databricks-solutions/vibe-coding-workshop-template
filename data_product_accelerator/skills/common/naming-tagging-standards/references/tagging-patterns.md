@@ -28,7 +28,8 @@ Detailed tagging standards for cost allocation, governance, PII classification, 
    ├── data_owner          → "{project}-data-team" pattern
    └── data_classification → "internal" (safe default)
 
-4. ALWAYS scan column names for PII patterns → apply class.* governed tags
+4. ALWAYS scan column names for PII patterns → mark candidates with the custom `pii_class` tag
+   ├── class.* tags are applied by Data Classification, never by SET TAGS (see below)
    ├── Merge with customer PII declarations (customer takes precedence)
    ├── Customer can suppress false positives via exclude_pii list
    └── Recommend enabling Databricks Data Classification on catalog
@@ -231,7 +232,7 @@ resources:
 | Cross-workspace | Account-level system governed tags | Workspace-specific |
 | Data Classification UI | Shows in classification results page | Hidden in generic tag view |
 
-**Always use `class.*` tags for PII classification.**
+**`class.*` tags come from Data Classification, not from `SET TAGS`.** Data Classification detects sensitive columns; after you review a classification's detections and enable tagging for it, it tags existing and future detections in its next scan (within 24 hours). You cannot create a `class.*` key yourself: `.` is a reserved character in tag keys (`Tag key contains reserved characters (., =, >, <, %, &, ?, \): class.pii`), and applying or removing a system tag needs ASSIGN on it, which by default only account admins hold. For manual PII marking, use a custom key a participant can set, `pii_class` (see "Marking PII Columns" below).
 
 ### Supported Tags (Global)
 
@@ -292,28 +293,28 @@ The agent uses these patterns to proactively tag PII columns from schema CSV or 
 - `address` alone → `class.location`; `email_address` → `class.email_address` (not location)
 - `name` alone is too ambiguous — only match when prefixed (e.g., `first_name`, `guest_name`)
 
-### Applying `class.*` Tags
+### Marking PII Columns
 
 ```sql
--- PII tags using Databricks Data Classification system governed tags
+-- Manual PII marking with a custom key (class.* keys cannot be set this way)
 -- Applied based on column name inference + customer config declarations
 
 ALTER TABLE gold.dim_guest
-ALTER COLUMN email SET TAGS ('class.email_address' = '');
+ALTER COLUMN email SET TAGS ('pii_class' = 'email');
 
 ALTER TABLE gold.dim_guest
-ALTER COLUMN phone_number SET TAGS ('class.phone_number' = '');
+ALTER COLUMN phone_number SET TAGS ('pii_class' = 'phone_number');
 
 ALTER TABLE gold.dim_guest
-ALTER COLUMN guest_name SET TAGS ('class.name' = '');
+ALTER COLUMN guest_name SET TAGS ('pii_class' = 'name');
 
 ALTER TABLE gold.dim_guest
-ALTER COLUMN street_address SET TAGS ('class.location' = '');
+ALTER COLUMN street_address SET TAGS ('pii_class' = 'location');
 ```
 
 ### Enabling Automated Data Classification
 
-In addition to column-name inference, **always recommend** enabling Databricks Data Classification for AI-powered scanning:
+Data Classification is the only way `class.*` tags get assigned. **Always recommend** enabling it, then reviewing its results:
 
 ```
 1. Navigate to the catalog in Catalog Explorer
@@ -323,7 +324,7 @@ In addition to column-name inference, **always recommend** enabling Databricks D
 5. Click "Enable"
 ```
 
-This provides AI-powered classification that catches patterns beyond column names (e.g., actual data content scanning).
+This provides AI-powered classification that catches patterns beyond column names (e.g., actual data content scanning). Then open the classification results, click **Review** on each classification type, check the detected columns, exclude false positives, and enable tagging for the classification. Results are also in the `system.data_classification.results` system table.
 
 ---
 
@@ -355,9 +356,11 @@ Catalog (cost_center = CC-9901, business_unit = Hospitality)
 |---------|---------------|-------------------|
 | Policy enforcement | Required | Optional |
 | Predefined values | Enforced | Any value |
-| Permission control | ASSIGN permission | MANAGE permission |
+| Permission control | ASSIGN on the tag + APPLY TAG on the object | APPLY TAG on the object |
 | Inheritance | To children | Manual only |
 | Cross-workspace | Account-level | Workspace-specific |
+
+A `SET TAGS` that fails with `PERMISSION_DENIED: User is not authorized to update the tag assignment for the following tag policies: <key>` hit a governed key you lack ASSIGN on. The workspace is fine. Use a key you can assign (for example `data_product`, `data_layer`; `layer` is often governed) or ask an account admin for ASSIGN on that tag.
 
 ---
 
@@ -433,7 +436,7 @@ ORDER BY usage_date DESC;
 
 ## Governance Query Patterns
 
-### Find All PII Columns (Data Classification `class.*` Tags)
+### Find All PII Columns (`class.*` from Data Classification, `pii_class` set manually)
 
 ```sql
 SELECT
@@ -444,7 +447,7 @@ SELECT
     tag_name AS classification_class,
     tag_value
 FROM system.information_schema.column_tags
-WHERE tag_name LIKE 'class.%'
+WHERE tag_name LIKE 'class.%' OR tag_name = 'pii_class'
 ORDER BY table_catalog, table_schema, table_name, column_name;
 ```
 
@@ -480,7 +483,7 @@ WHERE tag_name = 'cost_center';
 ### Columns Missing PII Tags (Audit Query)
 
 ```sql
--- Find columns with PII-like names that lack class.* tags
+-- Find columns with PII-like names that have neither a class.* nor a pii_class tag
 SELECT
     c.table_catalog,
     c.table_schema,
@@ -493,7 +496,7 @@ LEFT JOIN system.information_schema.column_tags ct
     AND c.table_schema = ct.table_schema
     AND c.table_name = ct.table_name
     AND c.column_name = ct.column_name
-    AND ct.tag_name LIKE 'class.%'
+    AND (ct.tag_name LIKE 'class.%' OR ct.tag_name = 'pii_class')
 WHERE ct.tag_name IS NULL
   AND (
     c.column_name LIKE '%email%'

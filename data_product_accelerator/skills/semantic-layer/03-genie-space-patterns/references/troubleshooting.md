@@ -275,7 +275,8 @@ COMMENT ON COLUMN ${catalog}.${gold_schema}.fact_sales.transaction_date IS
 **Prevention:**
 - Run the [Pre-Addition Verification Query](./trusted-assets.md#pre-addition-verification-query) before adding any asset
 - Follow the [Table Documentation Skill](../../gold/design-workers/06-table-documentation/SKILL.md) standards
-- Zero NULL comments policy: every column must have a comment
+- Zero NULL comments policy: every column must have a comment (v0.1 metric view columns excepted — the spec cannot carry them)
+- Make the fix permanent in the pipeline (Gold design YAML `description`, Silver `@dlt.table(schema=...)`): the next `CREATE OR REPLACE` or pipeline update drops comments added with `COMMENT ON COLUMN`
 
 **Verification:**
 - [ ] Run information_schema query -- zero NULL comments

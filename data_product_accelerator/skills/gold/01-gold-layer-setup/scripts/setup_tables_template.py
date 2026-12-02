@@ -8,7 +8,8 @@ Creates Gold layer tables dynamically from YAML schema definitions.
 YAML is the single source of truth:
 - Column definitions
 - Primary keys
-- Comments and descriptions
+- Comments and descriptions (every column needs a `description`: CREATE OR REPLACE
+  resets column comments to this DDL, so comments added by hand are lost on rerun)
 - Table properties
 
 This script is generic and reusable across all domains.
@@ -93,6 +94,8 @@ def build_create_table_ddl(catalog: str, schema: str, config: dict) -> str:
     col_ddls = []
     for col_def in columns:
         null_str = "" if col_def.get("nullable", True) else " NOT NULL"
+        # The YAML description is the only source of the column comment; CREATE OR
+        # REPLACE drops any comment applied outside this DDL on the next run.
         desc = escape_sql_string(col_def.get("description", ""))
         comment = f"\n        COMMENT '{desc}'" if desc else ""
         col_ddls.append(f"    {col_def['name']} {col_def['type']}{null_str}{comment}")

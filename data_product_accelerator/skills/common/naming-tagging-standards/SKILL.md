@@ -1,6 +1,6 @@
 ---
 name: naming-tagging-standards
-description: Enforces enterprise naming conventions (snake_case, table prefixes, approved abbreviations), dual-purpose COMMENT formats for tables/columns/TVFs/metric views/dashboards/Genie Spaces, and config-aware tagging standards. Scans context/ for customer tagging standards in any format (YAML, CSV, Markdown, JSON, TXT); derives meaningful smart defaults when none supplied. Uses Databricks Data Classification class.* system governed tags for PII (always inferred from column names + customer declarations). Ensures tag consistency across all project assets. Triggers on "naming", "comment", "COMMENT", "schema COMMENT", "tag", "PII", "cost_center", "snake_case", "dim_", "fact_", "governed tag", "budget policy", "class.*", "data classification", "dashboard", "metric view", "Genie Space".
+description: Enforces enterprise naming conventions (snake_case, table prefixes, approved abbreviations), dual-purpose COMMENT formats for tables/columns/TVFs/metric views/dashboards/Genie Spaces, and config-aware tagging standards. Scans context/ for customer tagging standards in any format (YAML, CSV, Markdown, JSON, TXT); derives meaningful smart defaults when none supplied. Relies on Databricks Data Classification for class.* PII tags and marks PII (always inferred from column names + customer declarations) with a custom pii_class tag. Ensures tag consistency across all project assets. Triggers on "naming", "comment", "COMMENT", "schema COMMENT", "tag", "PII", "cost_center", "snake_case", "dim_", "fact_", "governed tag", "budget policy", "class.*", "data classification", "dashboard", "metric view", "Genie Space".
 metadata:
   author: prashanth subrahmanyam
   version: "3.1"
@@ -37,7 +37,7 @@ After reading this skill, retain these 5 rules and release the full content:
 1. **snake_case everywhere** — all object names: tables, columns, functions, schemas
 2. **`dim_`/`fact_` prefixes** — Gold tables prefixed by entity type; Bronze/Silver by layer
 3. **Dual-purpose COMMENT pattern** — `[Definition]. Business: [context]. Technical: [details].`
-4. **Mandatory tags** — `layer`, `domain`, `PII` (via `class.*` governed tags) on every table; `team`, `cost_center`, `environment` on every workflow
+4. **Tags** — PII via Databricks Data Classification (it assigns `class.*` tags; `SET TAGS` cannot) or a custom key such as `pii_class`; `domain` and the other table tags use keys you can assign (`data_product`, `data_layer` — avoid `layer`, often governed); `team`, `cost_center`, `environment` on every workflow
 5. **Budget policy tag** — all serverless resources must use approved budget policies
 
 ## Naming Quick Test (5-Point Gate)
@@ -48,7 +48,7 @@ Before generating ANY DDL, YAML, or Asset Bundle resource, verify all 5:
 2. **snake_case?** — No camelCase, PascalCase, SCREAMING_CASE, kebab-case, or spaces
 3. **Schema COMMENT?** — Every schema has a COMMENT via `COMMENT ON SCHEMA`
 4. **Table/column COMMENTs?** — Dual-purpose format on every table and column
-5. **PII governed tags?** — Scanned column names for `class.*` tag candidates
+5. **PII marked?** — Scanned column names for PII candidates; Data Classification enabled/reviewed or `pii_class` set
 
 **If ANY answer is NO, stop and fix before proceeding.**
 
@@ -61,12 +61,12 @@ Before generating ANY DDL, YAML, or Asset Bundle resource, verify all 5:
 | **NC-03** | No abbreviations except approved list | Required |
 | **CM-01** | SQL block comments (`/* */`) for all DDL operations | Required |
 | **CM-02** | Table COMMENT follows dual-purpose format | Critical |
-| **CM-03** | Column COMMENT required for all columns | Critical |
+| **CM-03** | Column COMMENT required for all columns (v0.1 metric view columns excepted — the spec cannot carry them) | Critical |
 | **CM-04** | TVF COMMENT follows v3.0 structured format | Critical |
 | **TG-00** | Scan `context/` for customer tagging standards (any format); derive smart defaults if absent | Critical |
 | **TG-01** | All workflows must have required tags (`team`, `cost_center`, `environment`) | Critical |
-| **TG-02** | Use Databricks Data Classification `class.*` governed tags for PII columns | Critical |
-| **TG-03** | Use UC governed tags for catalogs, schemas, and tables | Critical |
+| **TG-02** | PII: rely on Databricks Data Classification for `class.*` tags; mark manually with a custom key (`pii_class`) | Recommended |
+| **TG-03** | Tag catalogs, schemas, and tables with keys you can assign (governed keys need ASSIGN) | Recommended |
 | **TG-04** | Serverless resources must use approved budget policies | Critical |
 
 ---
@@ -128,7 +128,7 @@ If **no** tagging file is found in `context/`, OR the customer file has **gaps**
 
 ### Step 3: PII Column Inference (Always Active)
 
-Whether or not customer config is supplied, the agent **always** scans column names from the schema CSV (or YAML designs) and applies [Databricks Data Classification](https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/data-classification#supported-classification-tags) `class.*` system governed tags using column name pattern matching:
+Whether or not customer config is supplied, the agent **always** scans column names from the schema CSV (or YAML designs) and maps them to [Databricks Data Classification](https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-classification) types using column name pattern matching. The agent marks these with `pii_class` (see TG-02); Data Classification applies the `class.*` tag itself:
 
 | Column Name Pattern | Databricks Classification Tag | Examples |
 |--------------------|-----------------------------|----------|
@@ -144,9 +144,9 @@ Whether or not customer config is supplied, the agent **always** scans column na
 | `*iban*` | `class.iban_code` | `iban_code`, `bank_iban` |
 
 **Rules for PII inference:**
-- **Always apply** inferred PII tags regardless of whether customer config exists
+- **Always mark** inferred PII candidates (`pii_class`) regardless of whether customer config exists
 - If customer config **explicitly declares** PII columns, those take **precedence** over inference (customer may override or suppress)
-- Use `class.*` system governed tags (not custom `pii`/`pii_type` tags) for compatibility with Databricks Data Classification
+- `class.*` tags are applied only by Data Classification (see TG-02); never `SET TAGS` a `class.*` key
 - Customer can suppress a false positive by adding `exclude_pii: [column_name]` in their config
 - Also **recommend enabling Databricks Data Classification** on the catalog for automated AI-powered scanning beyond column name patterns
 
@@ -182,7 +182,7 @@ All tags must be **consistent** across all assets in the project:
 | Same `cost_center` on workflows AND catalog governed tags | Must match |
 | Same `project` across all Asset Bundle resources | Derived once, used everywhere |
 | `data_classification` must be set on **every** Gold table | Default `"internal"` if not specified |
-| PII `class.*` tags must be consistent across all layers | Same column tagged in Bronze, Silver, and Gold |
+| PII tags (`pii_class`, or `class.*` from Data Classification) consistent across all layers | Same column tagged in Bronze, Silver, and Gold |
 
 ### Internal Reference
 
@@ -286,6 +286,8 @@ COMMENT ON TABLE gold.fact_orders IS
 
 ### CM-03: Column COMMENT (Dual-Purpose Format)
 
+Required on every column of tables and views. Exception: metric views on YAML spec v0.1, whose dimensions and measures accept only `name`, `expr`, and `window` (`Unrecognized field "comment"`); describe those columns in the view-level comment instead, or use `version: "1.1"`, which accepts a per-column `comment`. Put column comments in the pipeline that builds the table (the design YAML `description` for Gold, the `@dlt.table(schema=...)` DDL for Silver): `CREATE OR REPLACE` and pipeline updates reset comments to the definition, so comments applied by hand are lost on the next run.
+
 ```
 [Brief definition]. Business: [how it's used]. Technical: [data type notes, source, calculation].
 ```
@@ -379,9 +381,9 @@ resources:
 
 ### TG-02: Databricks Data Classification Tags (PII Columns)
 
-Use [Databricks Data Classification](https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/data-classification#supported-classification-tags) `class.*` **system governed tags** for PII — not custom `pii`/`pii_type` tags.
+`class.*` tags are **system governed tags assigned by [Databricks Data Classification](https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-classification)**, not by `SET TAGS`. `.` is a reserved character in tag keys, so `SET TAGS ('class.email_address' = '')` fails with `Tag key contains reserved characters (., =, >, <, %, &, ?, \)`, and applying a system tag also needs ASSIGN on it (by default only account admins hold it). Enable Data Classification on the catalog, review its detections, and turn on tagging per classification; it tags matching columns in its next scan (within 24 hours).
 
-**Supported `class.*` tags (global):**
+**`class.*` tags Data Classification can apply (global):**
 
 | Tag | Description | Column Pattern Match |
 |-----|-------------|---------------------|
@@ -397,19 +399,27 @@ Use [Databricks Data Classification](https://learn.microsoft.com/en-us/azure/dat
 | `class.iban_code` | Bank account (IBAN) | `*iban*` |
 | `class.url` | URLs | `*_url`, `*website*` |
 
-**PII tags are always inferred** from column names AND from customer config (if supplied). Customer config takes precedence — they can add, override, or suppress inferred tags.
+**PII candidates are always inferred** from column names AND from customer config (if supplied). Customer config takes precedence — they can add, override, or suppress inferred candidates. To mark them yourself, use a custom key a participant can set, `pii_class`, with the PII type as the value:
 
 ```sql
--- Applied to columns based on name pattern inference + customer config
-ALTER TABLE gold.dim_guest ALTER COLUMN email SET TAGS ('class.email_address' = '');
-ALTER TABLE gold.dim_guest ALTER COLUMN phone_number SET TAGS ('class.phone_number' = '');
-ALTER TABLE gold.dim_guest ALTER COLUMN guest_name SET TAGS ('class.name' = '');
+-- Manual PII marking (custom key; no reserved characters)
+ALTER TABLE gold.dim_guest ALTER COLUMN email SET TAGS ('pii_class' = 'email');
+ALTER TABLE gold.dim_guest ALTER COLUMN phone_number SET TAGS ('pii_class' = 'phone_number');
+ALTER TABLE gold.dim_guest ALTER COLUMN guest_name SET TAGS ('pii_class' = 'name');
 
--- Also recommend enabling automated Data Classification on the catalog:
--- Navigate to catalog > Details > Data Classification toggle > Enable
+-- class.* tags come from Data Classification: Catalog Explorer > catalog >
+-- Details > Data Classification > Enable, then review results and enable tagging.
 ```
 
-### TG-03: Unity Catalog Governed Tags (Catalogs, Schemas, Tables)
+### TG-03: Unity Catalog Tags (Catalogs, Schemas, Tables)
+
+A tag key with a tag policy is a **governed tag**: assigning it needs ASSIGN on the tag (plus APPLY TAG on the object). `PERMISSION_DENIED: User is not authorized to update the tag assignment for the following tag policies: <key>` means `<key>` is governed in this account and you lack ASSIGN — not a broken workspace. Pick another key or ask an account admin for ASSIGN. Keys a participant can usually set: `data_product`, `data_layer`. Avoid `layer`, which is often governed:
+
+```sql
+ALTER SCHEMA wanderbricks.gold SET TAGS ('data_product' = 'wanderbricks', 'data_layer' = 'gold');
+```
+
+The keys below follow the same rule: if one is governed in your account, its `SET TAGS` fails the same way.
 
 | Tag | Apply To | With Customer Config | Without Config (Smart Default) |
 |-----|----------|---------------------|-------------------------------|
@@ -454,8 +464,8 @@ For tag query patterns and serverless cost attribution, see [references/tagging-
 - [ ] `environment` tag is `${bundle.target}` (never hardcoded)
 
 ### PII / Data Classification
-- [ ] Column names scanned for PII patterns and `class.*` system governed tags applied
-- [ ] Used `class.*` tags (NOT custom `pii`/`pii_type` tags)
+- [ ] Column names scanned for PII patterns; candidates marked with `pii_class` (never `SET TAGS` a `class.*` key)
+- [ ] Data Classification results reviewed and tagging enabled for the relevant `class.*` types
 - [ ] Customer PII declarations (if any) take precedence over inference
 - [ ] Recommended enabling Databricks Data Classification on the catalog
 
@@ -470,7 +480,7 @@ For tag query patterns and serverless cost attribution, see [references/tagging-
 ### Comments
 - [ ] DDL includes `/* */` block comments
 - [ ] All tables have dual-purpose COMMENT
-- [ ] All columns have dual-purpose COMMENT
+- [ ] All columns have dual-purpose COMMENT, declared in the pipeline/DDL (v0.1 metric view columns excepted)
 - [ ] TVFs have v3.0 structured COMMENT
 - [ ] Metric views have structured comment in YAML
 
@@ -480,7 +490,7 @@ For tag query patterns and serverless cost attribution, see [references/tagging-
 - [ ] Catalogs tagged with `cost_center` and `business_unit`
 - [ ] Schemas tagged with `data_owner`
 - [ ] Confidential tables tagged with `data_classification`
-- [ ] PII columns tagged with `class.*` governed tags (inferred + customer-declared)
+- [ ] PII columns tagged with `pii_class` (inferred + customer-declared) and/or `class.*` via Data Classification
 - [ ] Tag values consistent across all project assets (same team, cost_center, project everywhere)
 
 ---

@@ -54,6 +54,10 @@ governed_tags:
 #   B. Customer declarations (explicit entries in their tagging file)
 # ---------------------------------------------------------------------------
 pii_columns: {}
+  # class_tag records the Data Classification type. The agent never runs
+  # SET TAGS with a class.* key (`.` is reserved in tag keys; Data Classification
+  # assigns class.* tags). It marks the column with the custom key pii_class,
+  # e.g. class.email_address -> SET TAGS ('pii_class' = 'email').
   # Normalized structure after parsing customer input:
   # {
   #   "dim_guest": [
@@ -109,6 +113,7 @@ budget_policy:
 #
 # → Agent extracts: team="platform-engineering", cost_center="CC-9901"
 #   Agent infers from column names: email→class.email_address, phone→class.phone_number
+#   (recorded as class_tag; applied as pii_class tags, not as class.* tags)
 #
 # =============================================================================
 # SMART DEFAULT DERIVATION (when no customer value found for a field)
