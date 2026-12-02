@@ -48,7 +48,8 @@ resources:
 
       # OBO scopes (if app calls APIs on behalf of users)
       # user_api_scopes:
-      #   - "dashboards.genie"
+      #   - "genie"
+      #   - "model-serving"
       #   - "catalog.catalogs:read"
       #   - "sql"
 

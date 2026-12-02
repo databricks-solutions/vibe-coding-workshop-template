@@ -116,6 +116,22 @@ Databricks Apps canonical user headers, set by the Apps platform on every reques
 - `x-forwarded-user` — the user's stable identifier (workspace user id).
 - `x-forwarded-access-token` — the downscoped OBO token for user-scoped Databricks API calls (only present when the App declares `user_api_scopes`).
 
+**Declaring `user_api_scopes`.** The forwarded token is only downscoped to the scopes the AppKit App declares, so declare every scope the Agent App's tools use on the user's behalf. This skill proxies chat to an Agent App whose tools may be Genie, Vector Search, SQL, Lakebase or serving endpoints; declare only the ones yours uses:
+
+```yaml
+# databricks.yml
+resources:
+  apps:
+    ${var.app_name}:
+      user_api_scopes:
+        - genie            # Agent App calls Genie spaces as the user
+        - sql              # ... runs SQL on a warehouse as the user
+        - vector-search    # ... queries Vector Search as the user
+        - model-serving    # ... calls serving endpoints as the user
+```
+
+Or on a deployed app: `databricks apps create-update <app-name> --json '{"update_mask":"user_api_scopes","app":{"user_api_scopes":["genie","sql"]}}'`. Deprecated aliases (`dashboards.genie`, `sql.*`, `vectorsearch.*`, `serving.serving-endpoints`) map to these names.
+
 `x-forwarded-user-info` is **not** a canonical Databricks Apps header and must not be used. Earlier internal code paths assumed it existed; it does not. Always read the four canonical headers above.
 
 ### Outbound header (AppKit App → Agent App)

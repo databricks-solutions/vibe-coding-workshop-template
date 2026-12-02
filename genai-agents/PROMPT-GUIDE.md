@@ -347,8 +347,8 @@ memory.
 > Configure auth for `{agent_name}`. App-level auth = service principal,
 > user-level auth = OBO via `databricks_app.utils.get_user_workspace_client(http_request)`
 > called inside `@invoke`/`@stream` handlers. Declare `user_api_scopes` in
-> `app.yaml` for least privilege (serving-endpoints, dashboards.genie,
-> sql.statement-execution, catalog.connections). Load
+> `app.yaml` for least privilege (model-serving, genie,
+> sql, catalog.connections). Load
 > `tracks/A-custom-agent-apps/04-authentication/SKILL.md`.
 
 **Expected:** OBO scoped client used per-request; SP fallback works locally; `user_api_scopes` declared.

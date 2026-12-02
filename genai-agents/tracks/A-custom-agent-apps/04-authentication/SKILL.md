@@ -172,12 +172,17 @@ command:
   - agent
 
 user_api_scopes:
-  - serving.serving-endpoints      # call LLM + KA endpoints as the user
-  - dashboards.genie                # call Genie spaces as the user
-  - sql.statement-execution         # run SQL with user warehouse permissions
-  - vectorsearch.vector-search-endpoints  # if using Vector Search
+  - model-serving                   # call LLM + KA endpoints as the user
+  - genie                           # call Genie spaces as the user
+  - sql                             # run SQL with user warehouse permissions
+  - vector-search                   # if using Vector Search
   - catalog.connections             # if calling external MCP via UC connection
 ```
+
+Current scope names are `model-serving`, `genie`, `sql` and `vector-search`.
+The older names (`serving.serving-endpoints`, `dashboards.genie`,
+`sql.statement-execution`, `vectorsearch.*`) are deprecated aliases; use the
+current names in new apps.
 
 When a Databricks App declares scopes, the user must consent the first time
 they open the app. Token downscoping is enforced by Databricks — your code

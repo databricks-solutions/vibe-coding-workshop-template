@@ -223,8 +223,9 @@ resources:
   apps:
     my-app:
       user_api_scopes:
-        - "dashboards.genie"
-        - "files.files"
+        - "genie"
+        - "model-serving"   # if the app queries a serving endpoint
+        - "files"
         - "catalog.catalogs:read"
         - "catalog.schemas:read"
         - "catalog.tables:read"

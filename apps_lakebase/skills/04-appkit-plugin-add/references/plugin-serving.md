@@ -62,6 +62,24 @@ resources:
 >
 > ...at `databricks bundle validate` time. The schema changed from earlier docs. When in doubt, run `databricks bundle schema | jq '.definitions."AppResource_SERVING_ENDPOINT"'` to confirm the current field name against your CLI version. See [03-appkit-deploy/SKILL.md](../../03-appkit-deploy/SKILL.md) Common Errors for the recovery step.
 
+#### Identity and OAuth scope (required)
+
+The serving routes execute **on behalf of the signed-in user (OBO)**, using the forwarded `x-forwarded-access-token`. That token only carries serving access when the app declares the `model-serving` scope, so the app **MUST** declare it (in addition to the `CAN_QUERY` resource above):
+
+```yaml
+resources:
+  apps:
+    ${var.app_name}:
+      user_api_scopes:
+        - model-serving
+```
+
+Or on a deployed app: `databricks apps create-update <app-name> --json '{"update_mask":"user_api_scopes","app":{"user_api_scopes":["model-serving"]}}'`.
+
+- **Symptom when missing:** every request fails with `Invalid scope, required scopes: model-serving, model-serving-inference`, even though the endpoint is `READY` and the resource binding is correct.
+- **Deprecated names:** `serving.serving-endpoints` and `serving.serving-endpoints-data-plane` are old aliases for `model-serving`.
+- **Deploys can wipe scopes:** a full-replacement deploy can drop `user_api_scopes`; re-verify after every deploy. Keep other scopes (for example `sql`, `genie`) in the same list.
+
 ### 3. Environment Variables
 
 **For deployment** — add to `app.yaml`:
@@ -220,7 +238,7 @@ for await (const chunk of AppKit.serving("agent").stream({
 }
 ```
 
-All serving routes execute on behalf of the authenticated user (OBO) by default, ensuring per-user `CAN_QUERY` permissions are enforced on the serving endpoint.
+All serving routes execute on behalf of the authenticated user (OBO) by default, ensuring per-user `CAN_QUERY` permissions are enforced on the serving endpoint. This requires the app to declare the `model-serving` user scope (see [Identity and OAuth scope](#identity-and-oauth-scope-required) above).
 
 ## Type Generation
 

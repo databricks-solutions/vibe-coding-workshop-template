@@ -228,10 +228,9 @@ def get_auth_policy():
     # for Genie queries in production.
     # ================================================================
     user_policy = UserAuthPolicy(api_scopes=[
-        "dashboards.genie",           # Genie Space access
-        "sql.warehouses",             # SQL Warehouse access
-        "sql.statement-execution",    # Execute SQL statements
-        "serving.serving-endpoints",  # LLM endpoint calls
+        "genie",                      # Genie Space access (was dashboards.genie)
+        "sql",                        # SQL warehouse + statement execution (was sql.warehouses / sql.statement-execution)
+        "model-serving",              # LLM endpoint calls (was serving.serving-endpoints)
     ])
     
     return AuthPolicy(

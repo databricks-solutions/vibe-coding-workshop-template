@@ -111,8 +111,8 @@ resources:
       description: "Genie Space Optimizer"
       source_code_path: ./.build
       user_api_scopes:
-        - "dashboards.genie"
-        - "files.files"
+        - "genie"
+        - "files"
         - "catalog.catalogs:read"
         - "catalog.schemas:read"
         - "catalog.tables:read"

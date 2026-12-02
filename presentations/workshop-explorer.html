@@ -1791,8 +1791,8 @@ databricks bundle run ml_inference_pipeline_job -t dev  # Score batch</pre>`,
 <pre># databricks.yml (agent app)
 user_api_scopes:
   - sql
-  - dashboards.genie
-  - serving.serving-endpoints</pre>
+  - genie
+  - model-serving</pre>
 <h5>Rule of Thumb</h5><p>Shared, non-sensitive data → app authorization (simple, one identity). Anything user-specific or governed by row/column security → OBO, so permissions and audit "just work" per person.</p>`,
    quiz:[{q:'In OBO, whose identity runs the tool calls?',opts:['The service principal','The logged-in user','A shared robot account'],answer:1},{q:'Which header carries the user token on Databricks Apps?',opts:['Authorization','x-forwarded-access-token','x-databricks-user'],answer:1},{q:'Where do you declare the scopes an agent needs?',opts:['app.tsx','user_api_scopes in the bundle','the LLM prompt'],answer:1},{q:'When is app authorization (SP) a good fit?',opts:['Shared reference data','Per-user sensitive data','Never'],answer:0}]},
 

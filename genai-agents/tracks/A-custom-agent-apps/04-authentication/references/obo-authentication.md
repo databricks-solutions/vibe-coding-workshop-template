@@ -231,10 +231,10 @@ def log_agent():
             api_scopes=[
                 # Genie scope depends on HOW you call Genie:
                 #   - Conversation API (client.genie.start_conversation, as below)
-                #       -> "dashboards.genie"
+                #       -> "genie"   (formerly "dashboards.genie")
                 #   - Managed MCP path (McpServerToolkit, /api/2.0/mcp/genie/{id})
                 #       -> "mcp.genie"   (proven; "dashboards.genie" returns 403 there)
-                "dashboards.genie",
+                "genie",
                 "sql",
             ]
         ),
