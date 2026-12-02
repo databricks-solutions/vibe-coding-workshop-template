@@ -231,10 +231,10 @@ def log_agent():
             api_scopes=[
                 # Genie scope depends on HOW you call Genie:
                 #   - Conversation API (client.genie.start_conversation, as below)
-                #       -> "genie"   (formerly "dashboards.genie")
+                #       -> "dashboards.genie"
                 #   - Managed MCP path (McpServerToolkit, /api/2.0/mcp/genie/{id})
-                #       -> "mcp.genie"   (proven; "dashboards.genie" returns 403 there)
-                "genie",
+                #       -> "mcp.genie"   (proven on the MCP endpoint)
+                "dashboards.genie",
                 "sql",
             ]
         ),
@@ -261,9 +261,12 @@ When the agent talks to Genie through the **Managed MCP** path (the
 `{host}/api/2.0/mcp/genie/{space_id}`), two things differ from the Conversation
 API example above:
 
-1. **Scope is `mcp.genie`, not `dashboards.genie`.** The MCP endpoint rejects
-   `dashboards.genie` with `403 Forbidden`. Use
+1. **Scope is `mcp.genie`**, not the Conversation API scope (`genie` in Apps
+   `user_api_scopes`; `dashboards.genie` in older material). The MCP endpoint
+   rejected `dashboards.genie` with `403 Forbidden`. Use
    `UserAuthPolicy(api_scopes=["mcp.genie", "sql"])`.
+   Databricks Apps `user_api_scopes` use the short names (`genie`, `sql`); for
+   Model Serving `UserAuthPolicy` only `model-serving` has been re-verified.
 2. **Build the toolkit PER REQUEST with the OBO client.** `McpServerToolkit`
    accepts a `workspace_client=` argument. Constructing it at module/`__init__`
    time captures whatever identity existed then (the system SP) and defeats OBO.

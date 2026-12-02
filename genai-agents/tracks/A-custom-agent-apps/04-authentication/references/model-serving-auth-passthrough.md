@@ -272,8 +272,9 @@ def build_auth_policy():
 
     # User policy: API scopes for OBO.
     # For the Managed MCP Genie path (McpServerToolkit, /api/2.0/mcp/genie/{id})
-    # the scope is "mcp.genie" — "dashboards.genie" (the Conversation API scope)
-    # returns 403 on the MCP endpoint. "sql" covers warehouse + statement exec.
+    # the scope is "mcp.genie" — not the Conversation API scope ("genie" in Apps
+    # user_api_scopes; "dashboards.genie" in older material).
+    # "sql" covers warehouse + statement exec.
     user_policy = UserAuthPolicy(api_scopes=[
         "mcp.genie",
         "sql",

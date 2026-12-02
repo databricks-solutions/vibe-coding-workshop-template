@@ -239,8 +239,8 @@ WAREHOUSE_ID = "<WAREHOUSE_ID>"  # the warehouse the Genie Space runs its SQL on
 #   SystemAuthPolicy.resources → system SP gets CAN_QUERY (LLM), Can Run (Genie),
 #       CAN USE (warehouse) automatically — used by the LLM call and by evaluation.
 #   UserAuthPolicy.api_scopes  → forwards the caller's token for OBO. The Managed
-#       MCP path needs "mcp.genie" (NOT "dashboards.genie", which is the
-#       Conversation API) plus "sql".
+#       MCP path needs "mcp.genie" — not the Conversation API scope ("genie" in
+#       Apps user_api_scopes; "dashboards.genie" in older material) — plus "sql".
 auth_policy = AuthPolicy(
     system_auth_policy=SystemAuthPolicy(
         resources=[
