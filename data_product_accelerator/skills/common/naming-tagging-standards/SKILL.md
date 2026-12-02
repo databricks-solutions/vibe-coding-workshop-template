@@ -122,7 +122,7 @@ If **no** tagging file is found in `context/`, OR the customer file has **gaps**
 | `business_unit` | Infer domain from schema/table names (e.g., hospitality, retail, sales) | `hospitality` |
 | `data_owner` | `"{project}-data-team"` pattern | `wanderbricks-data-team` |
 | `data_classification` | `"internal"` (safe default for all tables) | `internal` |
-| **PII columns** | **Infer from column names** using pattern matching (see PII Inference below) | `class.email_address` |
+| **PII columns** | **Infer from column names** using pattern matching (see PII Inference below) | `pii_class` = `email_address` |
 
 **Key difference from v1:** Only `cost_center` gets a placeholder — all other tags get real derived values.
 
@@ -399,11 +399,11 @@ resources:
 | `class.iban_code` | Bank account (IBAN) | `*iban*` |
 | `class.url` | URLs | `*_url`, `*website*` |
 
-**PII candidates are always inferred** from column names AND from customer config (if supplied). Customer config takes precedence — they can add, override, or suppress inferred candidates. To mark them yourself, use a custom key a participant can set, `pii_class`, with the PII type as the value:
+**PII candidates are always inferred** from column names AND from customer config (if supplied). Customer config takes precedence — they can add, override, or suppress inferred candidates. To mark them yourself, use a custom key a participant can set, `pii_class`, with the `class.*` suffix as the value (`class.email_address` → `email_address`) so it maps directly to Data Classification results:
 
 ```sql
 -- Manual PII marking (custom key; no reserved characters)
-ALTER TABLE gold.dim_guest ALTER COLUMN email SET TAGS ('pii_class' = 'email');
+ALTER TABLE gold.dim_guest ALTER COLUMN email SET TAGS ('pii_class' = 'email_address');
 ALTER TABLE gold.dim_guest ALTER COLUMN phone_number SET TAGS ('pii_class' = 'phone_number');
 ALTER TABLE gold.dim_guest ALTER COLUMN guest_name SET TAGS ('pii_class' = 'name');
 

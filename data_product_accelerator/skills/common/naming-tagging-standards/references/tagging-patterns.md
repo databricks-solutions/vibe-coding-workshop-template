@@ -297,10 +297,11 @@ The agent uses these patterns to proactively tag PII columns from schema CSV or 
 
 ```sql
 -- Manual PII marking with a custom key (class.* keys cannot be set this way)
+-- Value = the class.* suffix (class.email_address -> 'email_address')
 -- Applied based on column name inference + customer config declarations
 
 ALTER TABLE gold.dim_guest
-ALTER COLUMN email SET TAGS ('pii_class' = 'email');
+ALTER COLUMN email SET TAGS ('pii_class' = 'email_address');
 
 ALTER TABLE gold.dim_guest
 ALTER COLUMN phone_number SET TAGS ('pii_class' = 'phone_number');

@@ -57,7 +57,8 @@ pii_columns: {}
   # class_tag records the Data Classification type. The agent never runs
   # SET TAGS with a class.* key (`.` is reserved in tag keys; Data Classification
   # assigns class.* tags). It marks the column with the custom key pii_class,
-  # e.g. class.email_address -> SET TAGS ('pii_class' = 'email').
+  # with the class.* suffix as the value,
+  # e.g. class.email_address -> SET TAGS ('pii_class' = 'email_address').
   # Normalized structure after parsing customer input:
   # {
   #   "dim_guest": [

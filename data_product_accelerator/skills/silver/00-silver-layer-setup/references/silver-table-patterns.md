@@ -355,6 +355,7 @@ The pipeline owns the Silver tables and rewrites them on each update and full re
         store_number STRING NOT NULL COMMENT 'Store identifier from the source system. Business key.',
         store_name STRING COMMENT 'Store display name.',
         state STRING COMMENT 'Two-letter US state code, upper-cased and trimmed in Silver.',
+        <<< ABBREVIATED: list EVERY column the function returns (all Bronze columns plus derived ones) >>>
         store_business_key STRING COMMENT 'SHA256 of store_number and store_name.',
         processed_timestamp TIMESTAMP COMMENT 'When the Silver pipeline processed the record.'
     """,
@@ -363,7 +364,7 @@ The pipeline owns the Silver tables and rewrites them on each update and full re
 )
 ```
 
-`schema=` is the complete schema: list every column the function returns, with matching types, or the update fails. Take the column list and comments from the design, and add a line whenever a transformation adds a column.
+The example is abbreviated: the `<<< ABBREVIATED … >>>` line is a marker, not DDL, so it fails until you replace it. The [`@dp.table` reference](https://docs.databricks.com/aws/en/ldp/developer/ldp-python-ref-table) defines `schema` as "The complete schema definition for the table", so list every column the function returns, with types that match the query output. Take the column list and comments from the design, and add a line whenever a transformation adds a column.
 
 ---
 
