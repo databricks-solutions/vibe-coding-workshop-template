@@ -426,7 +426,7 @@ Before declaring the build complete:
 - [ ] Static demo data renders correctly (swap to live data happens in the **Wire Lakebase Backend** step)
 - [ ] `npx tsc --noEmit` passes with zero TypeScript errors (catches unused imports, missing types that block deployment)
 - [ ] `npm run dev` runs cleanly at `http://localhost:8000`
-- [ ] `npm run lint && npm run build && npm test` passes (lint catches the scaffold's typed-ESLint rules, build catches strict-mode TS errors, test catches smoke test regressions). Use the script names in `package.json`.
+- [ ] `npm run lint && npm run typecheck && npm run build && npm test` passes (lint runs the scaffold's linter, typecheck/build catch strict-mode TS errors, test catches smoke test regressions). Use the script names in `package.json`. If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`.
 - [ ] (Optional) `databricks apps validate --profile $PROFILE` — **warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy. Skipped on Genie Code.
 
 ---

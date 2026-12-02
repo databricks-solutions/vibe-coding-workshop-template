@@ -303,7 +303,7 @@ curl -s -o /dev/null -w "%{http_code}" http://localhost:8000
 - [ ] The smoke test (whatever runner the scaffold ships — check `package.json`; typically `tests/smoke.spec.ts`) uses `data-testid` selectors (not text/role); key page elements have `data-testid` attributes
 - [ ] `@docs/ui_design.md` is created (parent docs folder)
 - [ ] `npm run dev` runs cleanly at `http://localhost:8000`
-- [ ] `npm run lint && npm run build && npm test` passes (lint, strict-mode TS errors, and smoke test regressions; use the script names in `package.json`)
+- [ ] `npm run lint && npm run typecheck && npm run build && npm test` passes (lint, strict-mode TS errors, and smoke test regressions; use the script names in `package.json`). If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`.
 - [ ] (Optional) `databricks apps validate` — **warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
 - [ ] `.vibecoding-state.md` updated (see below)
 
@@ -832,10 +832,11 @@ Must show `@databricks/lakebase` in the dependency tree.
 
 ```bash
 cd apps_lakebase/$APP_NAME
-npm run lint && npm run build && npm test
+databricks bundle validate --profile $PROFILE
+npm run lint && npm run typecheck && npm run build && npm test
 ```
 
-Must pass with no errors. Common issues: YAML indentation errors (use 2-space indent), missing `resources:` key. `databricks apps validate --profile $PROFILE` is optional here. **Warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy. A warning about `valueFrom: postgres` not resolving is expected until Phase 2.
+`bundle validate` checks the config (YAML, resources) and never boots the app. If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`. Must pass with no errors. Common issues: YAML indentation errors (use 2-space indent), missing `resources:` key. `databricks apps validate --profile $PROFILE` is optional here. **Warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy. A warning about `valueFrom: postgres` not resolving is expected until Phase 2.
 
 ---
 
@@ -852,7 +853,7 @@ Your Lakebase plugin is configured. The Lakebase project will be created automat
 - [ ] `DB_SCHEMA` derived from `$APP_NAME` (hyphens to underscores)
 - [ ] `databricks.yml` has `postgres_projects` resource (no `postgres_branches` or `postgres_endpoints` — auto-created)
 - [ ] `app.yaml` has `LAKEBASE_ENDPOINT` with `valueFrom: postgres` and `DB_SCHEMA` as static value
-- [ ] `npm run lint && npm run build && npm test` passes (optional `databricks apps validate` only after the first deploy; its `valueFrom: postgres` warning is expected before then)
+- [ ] `npm run lint && npm run typecheck && npm run build && npm test` passes (optional `databricks apps validate` only after the first deploy; its `valueFrom: postgres` warning is expected before then)
 - [ ] `.vibecoding-state.md` updated (see below)
 
 **Before finishing**, append to `apps_lakebase/$APP_NAME/.vibecoding-state.md` with:
@@ -1264,13 +1265,14 @@ grep "valueFrom.*postgres" apps_lakebase/$APP_NAME/app.yaml && echo "LAKEBASE_EN
 grep "postgres_project" apps_lakebase/$APP_NAME/databricks.yml && echo "Bundle resources: OK"
 ```
 
-Then run the local quality gate:
+Then validate the bundle config (never boots the app) and run the local quality gate:
 
 ```bash
-cd apps_lakebase/$APP_NAME && npm run lint && npm run build && npm test
+cd apps_lakebase/$APP_NAME && databricks bundle validate --profile $PROFILE
+npm run lint && npm run typecheck && npm run build && npm test
 ```
 
-Fix any errors before deploying. `databricks apps validate --profile $PROFILE` is optional. **Warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
+Fix any errors before deploying. If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`. `databricks apps validate --profile $PROFILE` is optional. **Warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
 
 You should see `valueFrom: postgres` for `LAKEBASE_ENDPOINT` in `app.yaml` and `postgres_projects` in `databricks.yml`. The platform auto-injects `PGHOST`, `PGPORT`, `PGDATABASE`, `PGSSLMODE` from the bundle resource binding — these should NOT appear as static values in `app.yaml`.
 

@@ -76,7 +76,7 @@ After scaffolding your app with the `01-appkit-scaffold` skill, these commands r
 | **Dev server** | `npm run dev` |
 | **Build** | `npm run build` |
 | **Type generation** | `npm run typegen` |
-| **Gate** | `npm run lint && npm run build && npm test` |
+| **Gate** | `npm run lint && npm run typecheck && npm run build && npm test` |
 | **Validate** (optional; boots the app locally — see the 05 skill warning) | `databricks apps validate` |
 | **Deploy** | `databricks apps deploy --profile <PROFILE>` |
 | **AppKit docs** | `npx @databricks/appkit docs` |

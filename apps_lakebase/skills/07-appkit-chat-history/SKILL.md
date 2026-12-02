@@ -329,6 +329,13 @@ These routes power the sidebar and message loading. All use `AppKit.lakebase.que
 
 ```typescript
 AppKit.server.extend((app) => {
+  // Narrow Express query values (same helpers as 05-appkit-lakebase-wiring "Narrowing Express inputs")
+  const str = (v: unknown, d = "") => (typeof v === "string" ? v : d);
+  const int = (v: unknown, d: number) => {
+    const n = typeof v === "string" ? Number.parseInt(v, 10) : NaN;
+    return Number.isFinite(n) ? n : d;
+  };
+
   async function ensureUser(req: import("express").Request) {
     const userId = req.session!.userId;
     const email = req.session!.email;
@@ -342,7 +349,7 @@ AppKit.server.extend((app) => {
   app.get("/api/history", async (req, res) => {
     try {
       const userId = await ensureUser(req);
-      // `int`/`str` narrow Express's `unknown` query values (see 05-appkit-lakebase-wiring, "Narrowing Express inputs")
+      // Express types query values as `string | ParsedQs | (string | ParsedQs)[] | undefined`; `int`/`str` narrow them
       const limit = Math.min(int(req.query.limit, 20), 100);
       const startingAfter = str(req.query.starting_after) || undefined;
       const endingBefore = str(req.query.ending_before) || undefined;

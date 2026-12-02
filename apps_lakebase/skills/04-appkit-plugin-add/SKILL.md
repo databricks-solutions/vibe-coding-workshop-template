@@ -174,7 +174,7 @@ Each plugin requires specific environment variables. After reading the plugin re
 
 See the plugin-specific reference for exact variable names and values.
 
-> **After editing `databricks.yml` and `app.yaml`, run `npm run lint && npm run build && npm test` to catch lint, type, and smoke-test errors before deploy.** `databricks apps validate --profile $PROFILE` is optional and catches YAML/resource-binding errors too, but it boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
+> **After editing `databricks.yml` and `app.yaml`, run `databricks bundle validate --profile $PROFILE` (config only — never boots the app) to catch YAML syntax or resource binding errors, then `npm run lint && npm run typecheck && npm run build && npm test` to catch lint, type, and smoke-test errors before deploy.** If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`. `databricks apps validate --profile $PROFILE` is optional and catches YAML/resource-binding errors too, but it boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
 
 ---
 

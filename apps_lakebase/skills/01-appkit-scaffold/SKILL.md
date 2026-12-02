@@ -339,7 +339,7 @@ npx @databricks/appkit docs --full       # full index with all API entries
 | Install deps | `cd <APP> && npm install` |
 | Dev server | `npm run dev` |
 | Build | `npm run build` |
-| Gate | `npm run lint && npm run build && npm test` |
+| Gate | `npm run lint && npm run typecheck && npm run build && npm test` |
 | Validate (optional, after first deploy) | `databricks apps validate` |
 | Deploy | `databricks apps deploy --profile <P>` |
 | Browse AppKit docs | `npx @databricks/appkit docs` |

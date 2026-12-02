@@ -65,7 +65,7 @@ Runs the full pipeline: build frontend, deploy bundle, start app.
 databricks apps validate [--profile PROFILE]
 ```
 
-Checks `app.yaml` schema, resource bindings, and manifest validity. Optional: `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy. The required pre-deploy gate is `npm run lint && npm run build && npm test`.
+Checks `app.yaml` schema, resource bindings, and manifest validity. Optional: `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy. The required pre-deploy gate is `npm run lint && npm run typecheck && npm run build && npm test`.
 
 ## App Lifecycle Commands
 

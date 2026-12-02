@@ -226,10 +226,17 @@ grep "name:" $APP_NAME/databricks.yml | head -2
 
 Note: The AppKit scaffold does not include a `name:` field in `app.yaml` — the app name is defined only in `databricks.yml` under `bundle.name` and `resources.apps`.
 
-Run the local quality gate (required) — use the script names in the scaffold's `package.json`:
+Validate the bundle config (YAML syntax, `valueFrom` references, resource declarations) — this never boots the app:
 
 ```bash
-cd $APP_NAME && npm run lint && npm run build && npm test
+databricks bundle validate --profile $PROFILE
+```
+
+Then run the local quality gate (required) — use the script names in the scaffold's `package.json`. If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`.
+
+
+```bash
+cd $APP_NAME && npm run lint && npm run typecheck && npm run build && npm test
 ```
 
 Fix any reported errors before proceeding.
@@ -501,7 +508,7 @@ If the limit error persists, repeat with the next oldest stopped app — but sto
 | Task | Command |
 |------|---------|
 | Build | `npm run build` |
-| Local gate | `npm run lint && npm run build && npm test` |
+| Local gate | `npm run lint && npm run typecheck && npm run build && npm test` |
 | Validate config (optional, after first deploy) | `databricks apps validate --profile $PROFILE` |
 | Deploy (full) | `databricks apps deploy --profile $PROFILE` |
 | Deploy (skip build) | `databricks apps deploy --skip-build --profile $PROFILE` |
