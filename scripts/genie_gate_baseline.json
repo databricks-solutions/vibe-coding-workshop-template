@@ -30,7 +30,7 @@
     "genai-agents::GENIE_RESOURCE": 10,
     "genai-agents::INSESSION_CREATE": 19,
     "genai-agents::LOCAL_AUTH": 1,
-    "genai-agents::LOCAL_PATH": 173,
+    "genai-agents::LOCAL_PATH": 174,
     "genai-agents::LOCAL_SPARK": 2,
     "genai-agents::SCRIPT_DEPLOY": 1,
     "genai-agents::SETUP_SCRIPT": 1,
@@ -51,12 +51,12 @@
     "GENIE_RESOURCE": 48,
     "INSESSION_CREATE": 258,
     "LOCAL_AUTH": 62,
-    "LOCAL_PATH": 346,
+    "LOCAL_PATH": 347,
     "LOCAL_SPARK": 9,
     "PY_BUNDLE_CONFIG": 1,
     "SCRIPT_DEPLOY": 8,
     "SETUP_SCRIPT": 13,
     "SHELL_DATABRICKS": 425
   },
-  "total": 2862
+  "total": 2863
 }
