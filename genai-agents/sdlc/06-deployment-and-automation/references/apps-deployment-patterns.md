@@ -332,7 +332,7 @@ databricks api put "/api/2.0/permissions/jobs/$JOB_ID" \
 
 ## 7. Lakebase Integration
 
-### 7.1 Provisioned Lakebase
+### 7.1 Lakebase Postgres Grants
 
 Apps do **not** inherit UC table ACLs inside raw Postgres connections. Explicit
 SQL grants are required:
@@ -348,17 +348,14 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO <sp_role>
 See [`lakebase-permissions.md`](lakebase-permissions.md) for the complete
 permissions script covering all table families.
 
-### 7.2 Autoscaling Lakebase
+### 7.2 Binding Lakebase to the App
 
-Autoscaling Lakebase endpoints may require manual resource attachment:
-
-```bash
-# Not all Lakebase shapes are expressible in databricks.yml yet
-# Use the REST API to attach compute or branch endpoints
-databricks api post "/api/2.0/database/..." --json '{...}'
-```
-
-Plan for a small follow-up automation step if you rely on autoscaling instances.
+Lakebase is Autoscaling-only (Lakebase Provisioned is retired). Declare the
+project with `postgres_projects` in `databricks.yml` and bind it to the app
+with the `postgres` app resource (branch + database, permission
+`CAN_CONNECT_AND_CREATE`). Outside a bundle, use
+`databricks apps create-update` with `update_mask: "resources"`. See
+[`lakebase-permissions.md`](lakebase-permissions.md) §4 for the exact snippets.
 
 ---
 

@@ -84,7 +84,7 @@ Align grants with official tables; typical **minimum** expectations for agents:
 | Unity Catalog table | `SELECT` (plus `USE SCHEMA` / `USE CATALOG` on parents) |
 | Unity Catalog connection | `Use Connection` |
 | Unity Catalog volume | `Can Read` or `Can Read and Write` |
-| Lakebase | `Can Connect and Create` |
+| Lakebase (`postgres` app resource) | `Can Connect and Create` |
 
 For the complete permission matrix (all resource types, grant methods, dependency chains), see: `references/resource-permissions.md`.
 
@@ -237,7 +237,6 @@ Example pattern (trim `resources` to what your agent actually uses):
 from mlflow.models.resources import (
     DatabricksServingEndpoint,
     DatabricksVectorSearchIndex,
-    DatabricksLakebase,
 )
 
 mlflow.pyfunc.log_model(
@@ -245,7 +244,9 @@ mlflow.pyfunc.log_model(
     resources=[
         DatabricksServingEndpoint(endpoint_name="my-llm"),
         DatabricksVectorSearchIndex(index_name="prod.docs.index"),
-        DatabricksLakebase(database_instance_name="my-lakebase"),
+        # No Lakebase entry: DatabricksLakebase only takes a (retired) Provisioned
+        # instance name. Lakebase Autoscaling is bound as the `postgres` app resource
+        # on a Databricks App instead.
     ],
 )
 ```

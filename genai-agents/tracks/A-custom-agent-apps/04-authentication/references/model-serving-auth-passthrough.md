@@ -90,13 +90,9 @@ the index, plus `USE CATALOG` / `USE SCHEMA` on parent objects.
 
 ### `DatabricksLakebase`
 
-Access to Lakebase (managed PostgreSQL) for agent memory and state.
+Not usable with current Lakebase. `DatabricksLakebase` accepts only `database_instance_name` (a Lakebase Provisioned instance), and Lakebase Provisioned is retired; MLflow has no resource type for Lakebase Autoscaling projects. For agent memory on Lakebase, deploy the agent as a Databricks App and bind the `postgres` app resource (branch + database) — see [A5: Lakebase Memory](../../05-lakebase-memory/SKILL.md).
 
-```python
-from mlflow.models.resources import DatabricksLakebase
-
-DatabricksLakebase(database_instance_name="my-lakebase-instance")
-```
+The properties below describe the legacy resource for reference only:
 
 | Property | Value |
 | --- | --- |
@@ -171,7 +167,6 @@ import os
 from mlflow.models.resources import (
     DatabricksServingEndpoint,
     DatabricksVectorSearchIndex,
-    DatabricksLakebase,
     DatabricksSQLWarehouse,
     DatabricksGenieSpace,
     DatabricksUCConnection,
@@ -179,7 +174,6 @@ from mlflow.models.resources import (
 
 LLM_ENDPOINT = os.environ.get("LLM_ENDPOINT", "databricks-claude-sonnet-4-6")
 WAREHOUSE_ID = os.environ.get("WAREHOUSE_ID", "")
-LAKEBASE_INSTANCE = os.environ.get("LAKEBASE_INSTANCE", "")
 
 GENIE_SPACES = {
     "cost": os.environ.get("COST_GENIE_SPACE_ID", ""),
@@ -197,9 +191,9 @@ def build_resources():
     # Vector Search (RAG)
     resources.append(DatabricksVectorSearchIndex(index_name="prod.docs.embeddings"))
 
-    # Memory store
-    if LAKEBASE_INSTANCE:
-        resources.append(DatabricksLakebase(database_instance_name=LAKEBASE_INSTANCE))
+    # Memory store (Lakebase): no Model Serving passthrough resource for Lakebase Autoscaling
+    # (DatabricksLakebase only takes a retired Provisioned instance name).
+    # Run Lakebase-backed agents as a Databricks App with the `postgres` app resource.
 
     # SQL warehouse (for Genie and direct SQL)
     if WAREHOUSE_ID:
@@ -353,7 +347,7 @@ resources:
 | `DatabricksSQLWarehouse` | 2.16.1 | Yes |
 | `DatabricksUCConnection` | 2.16.1 | Yes |
 | `DatabricksGenieSpace` | 2.17.1 | Yes |
-| `DatabricksLakebase` | 3.3.2 | No |
+| `DatabricksLakebase` (legacy Provisioned only; not usable with Lakebase Autoscaling) | 3.3.2 | No |
 | `AuthPolicy` | 3.0.0 | — |
 | `ModelServingUserCredentials` | — | Requires `databricks-ai-bridge>=0.1.0` |
 

@@ -1,9 +1,9 @@
 # Lakebase Permissions for Deployed Apps
 
 Complete Postgres-level permission grants required for a Databricks App
-service principal to access Lakebase tables. Covers provisioned and
-autoscaling Lakebase, all table families (checkpoint, store, app, Drizzle,
-public), and a ready-to-run SQL script.
+service principal to access Lakebase (Autoscaling) tables. Covers all table
+families (checkpoint, store, app, Drizzle, public), a ready-to-run SQL script,
+and binding Lakebase to the app.
 
 Grounded in:
 - [app-templates GRANT patterns](https://github.com/databricks/app-templates)
@@ -26,7 +26,7 @@ ERROR:  permission denied for table checkpoints
 
 ---
 
-## 2. Provisioned Lakebase Grants
+## 2. Lakebase Postgres Grants
 
 ### 2.1 Identify the SP Role
 
@@ -40,7 +40,7 @@ echo "SP role: $SP_CLIENT_ID"
 ```
 
 In Lakebase, the SP is typically referenced by its client ID or mapped
-username. Check your Lakebase instance for the exact role name.
+username. Check the roles on your Lakebase branch for the exact role name.
 
 ### 2.2 Schema-Level Grants
 
@@ -144,7 +144,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 
 ---
 
-## 3. Complete Grant Script (Provisioned)
+## 3. Complete Grant Script
 
 Replace `<sp_role>` with your app's SP client ID or mapped Postgres role.
 
@@ -191,101 +191,88 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 
 ---
 
-## 4. Autoscaling Lakebase
+## 4. Binding Lakebase to the App
 
-Autoscaling Lakebase has additional considerations:
+Lakebase is Autoscaling-only (Lakebase Provisioned is retired). If you see
+`database_instance`, the app resource key `database`/`lakebase`,
+`instance_name`, `w.database`, or `/api/2.0/database/*` in old material,
+migrate to the `postgres` equivalents below.
 
-### 4.1 Attaching Lakebase to an App (Post-Deploy)
+### 4.1 Attaching Lakebase to an App
 
-Lakebase autoscaling instances are **not yet expressible** as bundle resources
-in `databricks.yml`. After `databricks bundle deploy`, attach Lakebase to the
-app via the CLI or REST API:
+Lakebase Autoscaling **is** expressible in `databricks.yml`: declare the
+project with `postgres_projects` and bind it to the app with the `postgres`
+app resource (branch + database). See
+[`plugin-lakebase.md`](../../../../apps_lakebase/skills/04-appkit-plugin-add/references/plugin-lakebase.md)
+for the two-phase flow (create the project, then read the database resource ID
+back from `databricks postgres list-databases`).
 
-**Option A: CLI (recommended)**
+```yaml
+resources:
+  apps:
+    my_agent_app:
+      resources:
+        - name: "postgres"
+          postgres:
+            branch: "projects/<project_id>/branches/production"
+            database: "projects/<project_id>/branches/production/databases/<db_id>"
+            permission: "CAN_CONNECT_AND_CREATE"
+```
+
+`<db_id>` is the last path segment of the database `name` returned by
+`databricks postgres list-databases projects/<project_id>/branches/production`
+(it may be a name like `databricks-postgres` or a generated `db-…` id).
+
+**Outside a bundle:** use `databricks apps create-update` with
+`update_mask: "resources"`. The mask replaces the whole `resources` array, so
+read the app's current resources and merge the `postgres` entry in:
 
 ```bash
-# Attach Lakebase as an app resource after bundle deploy
-APP_NAME="my-agent-app"
-LAKEBASE_INSTANCE="my-lakebase-instance"
-
-databricks apps update "$APP_NAME" --json "{
-  \"resources\": [
-    {\"name\": \"lakebase\", \"lakebase\": {
-      \"instance_name\": \"$LAKEBASE_INSTANCE\",
-      \"permission\": \"CAN_USE\"
-    }}
-  ]
-}"
+databricks apps create-update "$APP_NAME" --json '{
+  "update_mask": "resources",
+  "app": {"resources": [
+    {"name": "postgres", "postgres": {
+      "branch": "projects/<project_id>/branches/production",
+      "database": "projects/<project_id>/branches/production/databases/<db_id>",
+      "permission": "CAN_CONNECT_AND_CREATE"}}
+  ]}
+}'
 ```
 
-**Option B: REST API**
-
-```bash
-curl -X PATCH "https://$DATABRICKS_HOST/api/2.0/apps/$APP_NAME" \
-  -H "Authorization: Bearer $DATABRICKS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "resources": [
-      {"name": "lakebase", "lakebase": {
-        "instance_name": "my-lakebase-instance",
-        "permission": "CAN_USE"
-      }}
-    ]
-  }'
-```
-
-**Option C: Python SDK**
-
-```python
-from databricks.sdk import WorkspaceClient
-
-w = WorkspaceClient()
-w.apps.update(
-    name="my-agent-app",
-    resources=[{
-        "name": "lakebase",
-        "lakebase": {
-            "instance_name": "my-lakebase-instance",
-            "permission": "CAN_USE",
-        },
-    }],
-)
-```
-
-**Automation tip:** Add the Lakebase attachment as a post-deploy step in your
-CI/CD pipeline or `deploy.sh` wrapper, immediately after `databricks bundle deploy`.
+Note that `databricks bundle deploy` resets the app's resource list to match
+`databricks.yml`, so prefer declaring the binding in the bundle.
 
 ### 4.2 Connection Configuration
 
-For autoscaling Lakebase, the app needs connection details as env vars:
+With the `postgres` resource bound, the platform injects `PGHOST`,
+`PGDATABASE`, `PGUSER`, `PGPORT`, and `PGSSLMODE`. Expose the endpoint path
+with `valueFrom`:
 
 ```yaml
 # app.yaml
 env:
-  - name: LAKEBASE_HOST
-    value: "your-lakebase-host.cloud.databricks.com"
-  - name: LAKEBASE_PORT
-    value: "443"
-  - name: LAKEBASE_DATABASE
-    value: "my_database"
-  - name: LAKEBASE_INSTANCE_NAME
-    value: "my-lakebase-instance"
+  - name: LAKEBASE_ENDPOINT
+    valueFrom: postgres
 ```
 
 ### 4.3 Credential Generation
 
-The app generates Lakebase credentials at runtime using the Databricks SDK:
+Credentials are generated for the **endpoint** path
+(`projects/<p>/branches/<b>/endpoints/<e>`) and used as the Postgres password
+(they expire after 1 hour):
 
 ```python
+import os
 from databricks.sdk import WorkspaceClient
 
 w = WorkspaceClient()
-creds = w.api_client.do(
-    "POST",
-    "/api/2.0/database/credentials",
-    body={"instance_name": os.environ["LAKEBASE_INSTANCE_NAME"]},
+cred = w.postgres.generate_database_credential(
+    endpoint=os.environ["LAKEBASE_ENDPOINT"],
 )
+password = cred.token
 ```
+
+CLI equivalent: `databricks postgres generate-database-credential projects/<p>/branches/<b>/endpoints/<e>`.
 
 ---
 
@@ -327,5 +314,5 @@ DELETE FROM app.checkpoints WHERE thread_id = 'test';
 ## References
 
 - [app-templates (GitHub)](https://github.com/databricks/app-templates) — GRANT patterns
-- [Lakebase documentation](https://docs.databricks.com/aws/en/database/) — provisioned and autoscaling
+- [Lakebase documentation](https://docs.databricks.com/aws/en/oltp/projects/) — Lakebase Autoscaling projects
 - [`apps-deployment-patterns.md`](apps-deployment-patterns.md) — deployment workflow

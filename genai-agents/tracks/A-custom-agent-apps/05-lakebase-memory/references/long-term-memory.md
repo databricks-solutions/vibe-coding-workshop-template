@@ -68,7 +68,7 @@ class LongTermMemory:
     
     def __init__(
         self,
-        instance_name: Optional[str] = None,
+        autoscaling_endpoint: Optional[str] = None,
         embedding_endpoint: Optional[str] = None,
         embedding_dims: Optional[int] = None,
     ):
@@ -76,11 +76,11 @@ class LongTermMemory:
         Initialize long-term memory.
         
         Args:
-            instance_name: Lakebase instance name
+            autoscaling_endpoint: Lakebase endpoint path (projects/<p>/branches/<b>/endpoints/<e>)
             embedding_endpoint: Databricks embedding model endpoint
             embedding_dims: Embedding vector dimensions
         """
-        self.instance_name = instance_name or settings.lakebase_instance_name
+        self.autoscaling_endpoint = autoscaling_endpoint or settings.lakebase_endpoint
         self.embedding_endpoint = embedding_endpoint or settings.embedding_endpoint
         self.embedding_dims = embedding_dims or settings.embedding_dims
         self._store: Optional[DatabricksStore] = None
@@ -89,7 +89,7 @@ class LongTermMemory:
         """Get or create the DatabricksStore instance."""
         if self._store is None:
             self._store = DatabricksStore(
-                instance_name=self.instance_name,
+                autoscaling_endpoint=self.autoscaling_endpoint,
                 embedding_endpoint=self.embedding_endpoint,
                 embedding_dims=self.embedding_dims,
             )
@@ -104,7 +104,7 @@ class LongTermMemory:
         """
         with mlflow.start_span(name="setup_memory_store", span_type="MEMORY") as span:
             span.set_inputs({
-                "instance_name": self.instance_name,
+                "autoscaling_endpoint": self.autoscaling_endpoint,
                 "embedding_endpoint": self.embedding_endpoint,
             })
             
@@ -381,7 +381,7 @@ agent_tools = [genie_tool, web_search_tool] + memory_tools
 ```python
 # Initialize long-term memory
 memory = LongTermMemory(
-    instance_name="health_monitor_lakebase",
+    autoscaling_endpoint="projects/health-monitor/branches/production/endpoints/primary",
     embedding_endpoint="databricks-gte-large-en",
     embedding_dims=1024
 )

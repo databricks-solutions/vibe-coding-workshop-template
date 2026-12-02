@@ -1291,7 +1291,7 @@ cd apps_lakebase/$APP_NAME
 databricks apps deploy --profile $PROFILE
 # Wait for deploy to complete, then:
 DB_ID=$(databricks postgres list-databases projects/$APP_NAME/branches/production \
-  --profile $PROFILE --output json | jq -r '.[0].name')
+  --profile $PROFILE --output json | jq -r '.[0].name | split("/") | last')
 echo "Database ID: $DB_ID"
 ```
 
@@ -1299,7 +1299,7 @@ echo "Database ID: $DB_ID"
 
 ```bash
 DB_ID=$(databricks postgres list-databases projects/$APP_NAME/branches/production \
-  --profile $PROFILE --output json | jq -r '.[0].name')
+  --profile $PROFILE --output json | jq -r '.[0].name | split("/") | last')
 echo "Database ID: $DB_ID"
 ```
 
@@ -1327,7 +1327,7 @@ resources:
       # ... existing settings from Setup Lakebase ...
 ```
 
-Replace `<APP_NAME>` and `<DB_ID>` with actual values. **Keep all existing `postgres_projects` settings** — only add the `resources` array under `apps.app`.
+Replace `<APP_NAME>` and `<DB_ID>` with actual values. `<DB_ID>` is the database resource ID printed above (the last path segment of the `list-databases` `name`); it may be a name like `databricks-postgres` or a generated `db-…` id, so read it back rather than guessing. **Keep all existing `postgres_projects` settings** — only add the `resources` array under `apps.app`.
 
 > **Why this matters:** `valueFrom: postgres` in `app.yaml` resolves against the **app's resource list** (`apps.app.resources`), not the top-level bundle resources (`postgres_projects`). Without `app.resources.postgres`, the platform cannot inject `LAKEBASE_ENDPOINT` and the app falls back to mock data silently.
 

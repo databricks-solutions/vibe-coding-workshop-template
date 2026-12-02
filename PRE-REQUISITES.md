@@ -134,7 +134,7 @@ databricks apps get --name workshop-guide --profile DEFAULT
 
 Participants should be able to access the App URL from their browser once it's deployed.
 
-> **Sizing guidance:** Lakebase instances for workshop use are lightweight — the default configuration is sufficient for up to 50 concurrent participants.
+> **Sizing guidance:** Lakebase projects for workshop use are lightweight — the default configuration is sufficient for up to 50 concurrent participants.
 
 ---
 
