@@ -379,6 +379,7 @@ That means it must be a concrete 16+ character hex warehouse id at the moment `d
 3. Substitute template variables (`${catalog}`, `${gold_schema}`, etc.)
 4. Create space with full configuration
 5. Get space to verify deployment
+6. **Required:** ask the space one question via the Conversation API and confirm it returns a result, not an error (see "Verify the space answers" in the Production Deployment Checklist below)
 
 **Incremental Updates:**
 1. Get current space configuration (capture its `etag`)
@@ -551,10 +552,8 @@ genie_config['data_sources']['tables'] = [
 | `column_name` | Target column (required within a config entry). |
 | `description` | `List[str]` column description. |
 | `synonyms` | `List[str]` alternate names for entity matching. |
-| `get_example_values` | Sample distinct values so Genie learns the domain. |
-| `build_value_dictionary` | Build a value dictionary for high-cardinality categorical filters. |
-| `enable_entity_matching` | Match user-mentioned entities to this column. |
-| `enable_format_assistance` | Help Genie format values (dates, regions, etc.). |
+| `enable_format_assistance` | Help Genie format values and learn sample values (dates, regions, etc.). Replaces v1 `get_example_values`. |
+| `enable_entity_matching` | Match user-mentioned entities to this column (value dictionary for categorical filters). Replaces v1 `build_value_dictionary`. |
 | `exclude` | Hide the column from Genie. |
 
 ```json
@@ -565,13 +564,15 @@ genie_config['data_sources']['tables'] = [
         "identifier": "catalog.schema.orders",
         "column_configs": [
           {"column_name": "order_date", "enable_format_assistance": true},
-          {"column_name": "region", "enable_entity_matching": true, "build_value_dictionary": true}
+          {"column_name": "region", "enable_entity_matching": true, "enable_format_assistance": true}
         ]
       }
     ]
   }
 }
 ```
+
+**v1 (legacy) equivalents — rejected in a version 2 export:** `get_example_values` and `build_value_dictionary` are the version 1 names. Mixing them into a version 2 `serialized_space` fails with: `Invalid export proto: ... uses version 1 fields (get_example_values, build_value_dictionary) but the export version is 2. Use enable_format_assistance and enable_entity_matching for version 2.`
 
 **Rules / trade-offs:**
 - `column_configs` entries MUST be **sorted by `column_name`** (the API validates this — see Section 8).
@@ -715,6 +716,8 @@ else:
 | Invalid ID format | ID is not 32-char hex, contains dashes, or is prefixed | Use `uuid.uuid4().hex` exclusively |
 | `Cannot find field: id in message ...MetricView` | Added `id` to `data_sources.metric_views[]` | Remove `id` — use only `identifier` and `description` (see Section 4) |
 | `Cannot find field: id in message ...BenchmarkAnswer` | Added `id` to `benchmarks.questions[].answer[]` | Remove `id` — use only `format` and `content` |
+| `Invalid export proto: ... uses version 1 fields (get_example_values, build_value_dictionary) but the export version is 2` | v1 column-config field names in a version 2 export | Rename to `enable_format_assistance` / `enable_entity_matching` (Section 6) |
+| `BAD_REQUEST: Invalid certified answer function '...': The following certified answer argument type is not supported: date ... INVALID_CERTIFIED_ANSWER_FUNCTION_EXCEPTION` | A TVF declares a DATE parameter; surfaces only when a question is asked, not at deploy | Declare the parameter as STRING, document the format, CAST inside the function (see [TVF skill, Issue 1](../02-databricks-table-valued-functions/SKILL.md)) |
 | `Invalid export proto: ExportConverter supports versions 1 and 2, but got 0` | Missing top-level `version` field in `serialized_space` | Add `"version": 2` at the root before `json.dumps()` (see "Required Root Field" above) |
 
 See [Troubleshooting Guide](references/troubleshooting.md) for detailed fix scripts.
@@ -796,6 +799,10 @@ cp data_product_accelerator/skills/semantic-layer/04-genie-space-export-import-a
    - Test sample questions
    - Verify data sources load correctly
 
+5. **Verify the space answers (required)**
+   - Ask the space one question via the Conversation API and confirm it returns a result, not an error. See [03-genie-space-patterns, Section 13](../03-genie-space-patterns/SKILL.md) for the call pattern.
+   - A deployed space is not necessarily a working space: TVF errors (for example an unsupported DATE parameter) surface only at question time.
+
 ## Related Resources
 
 ### Official Documentation
@@ -854,7 +861,7 @@ After API deployment is complete:
 
 ## Version History
 
-- **v3.8.0** (Aug 30, 2026) — Reconciled with the Genie Agents API (Conversation API doc updated Aug 27, 2026). Added `instructions.join_specs` (schema row + `_assert_sql_arrays` block requiring the 2-element `sql` with a `--rt=FROM_RELATIONSHIP_TYPE_<CARDINALITY>--` annotation + `sort_genie_config()` sorting by `id`). Added `column_configs` sorting by `column_name` (validator + sort function + Section 8 table) and rewrote Section 6 to document the first-class column-config fields (`get_example_values`, `build_value_dictionary`, `enable_entity_matching`, `enable_format_assistance`, `exclude`, `synonyms`). Documented optional `example_question_sqls[].parameters` / `usage_guidance`. Relaxed the version check to accept v1 or v2 (prefer v2) instead of hard-failing non-2. Added Spaces->Agents terminology note and Agent-mode API pointer. Noted time-ordered UUIDs as a self-sorting ID option.
+- **v3.8.0** (Aug 30, 2026) — Reconciled with the Genie Agents API (Conversation API doc updated Aug 27, 2026). Added `instructions.join_specs` (schema row + `_assert_sql_arrays` block requiring the 2-element `sql` with a `--rt=FROM_RELATIONSHIP_TYPE_<CARDINALITY>--` annotation + `sort_genie_config()` sorting by `id`). Added `column_configs` sorting by `column_name` (validator + sort function + Section 8 table) and rewrote Section 6 to document the first-class column-config fields (`enable_format_assistance`, `enable_entity_matching`, `exclude`, `synonyms`; v1 names `get_example_values` / `build_value_dictionary` are rejected in version 2 exports). Documented optional `example_question_sqls[].parameters` / `usage_guidance`. Relaxed the version check to accept v1 or v2 (prefer v2) instead of hard-failing non-2. Added Spaces->Agents terminology note and Agent-mode API pointer. Noted time-ordered UUIDs as a self-sorting ID option.
 - **v3.7.0** (Apr 27, 2026) — Reconciled `Required serialized_space Invariants` table and `_assert_sql_arrays` validator with the current `getspace`/`createspace`/`updatespace` API: `data_sources.tables`/`metric_views` use `identifier` only and MUST NOT include `id`; `instructions.sql_functions` is `{id, identifier}` (no `sql` array); SQL for benchmarks lives in `answer[].content: List[str]` (not a top-level `sql` field). Replaced legacy `table_full_name`/`metric_view_full_name`/`sample_queries` references with current schema names. Validator now enforces the post-rename surface.
 - **v3.6.0** (Feb 22, 2026) — Fixed Section 8 array sorting: corrected sort keys from `table_name`/`materialized_view_name`/`function_name` to `identifier`/`id` (matching actual API protobuf requirements). Replaced `sort_all_arrays()` with `sort_genie_config()` (canonical implementation in applier). Updated Common Errors with specific error message `Invalid export proto: data_sources.tables must be sorted by identifier`. Added missing arrays (`text_instructions`, `sample_questions`, `benchmarks.questions`) to sort table.
 - **v2.0** (Feb 2026) — Array sorting requirements (Section 8); idempotent deployment pattern (Section 9); expanded array format table; strengthened ID generation guidance; 3 new common errors; deploy template major rewrite; benchmark SQL validation templates added; Notes to Carry Forward and Next Step for progressive disclosure

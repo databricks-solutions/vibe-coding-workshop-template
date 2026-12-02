@@ -174,11 +174,11 @@ extended_instructions:
 # Maintain these in a Python enrichment script for spaces with 50+ columns.
 column_configs_guidance:
   flag_pattern:
-    date_timestamp: { enable_format_assistance: true, get_example_values: true }
-    numeric_id: { enable_format_assistance: true, get_example_values: true }
-    text_name: { enable_format_assistance: true, enable_entity_matching: true, get_example_values: true, build_value_dictionary: true }
-    categorical_flag: { enable_format_assistance: true, enable_entity_matching: true, get_example_values: true, build_value_dictionary: true }
-    code: { enable_format_assistance: true, get_example_values: true }
+    date_timestamp: { enable_format_assistance: true }
+    numeric_id: { enable_format_assistance: true }
+    text_name: { enable_format_assistance: true, enable_entity_matching: true }
+    categorical_flag: { enable_format_assistance: true, enable_entity_matching: true }
+    code: { enable_format_assistance: true }
     numeric_measure: {}  # No flags needed
     percentage: {}  # No flags needed
   synonym_placement: "column_configs[].synonyms in Genie JSON or metric view YAML — NEVER in UC COMMENTs"

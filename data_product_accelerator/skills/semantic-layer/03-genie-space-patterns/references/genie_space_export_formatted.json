@@ -49,108 +49,108 @@
           "column_configs": [
             {
               "column_name": "date",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "date_key",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "day_of_month",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "day_of_week",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "day_of_week_abbr",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "day_of_week_name",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "fiscal_month",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "fiscal_quarter",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "fiscal_year",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "is_current_month",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "is_current_quarter",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "is_current_year",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "is_month_end",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "is_month_start",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "is_quarter_start",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "is_weekend",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "is_year_start",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "month",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "month_abbr",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "month_name",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "quarter",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "quarter_name",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "record_created_timestamp",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "week_of_year",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "year",
-              "get_example_values": true
+              "enable_format_assistance": true
             }
           ]
         },
@@ -159,54 +159,54 @@
           "column_configs": [
             {
               "column_name": "brand",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "is_premium",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "manufacturer",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "manufacturer_group",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "product_category",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "product_code",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "product_key",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "record_created_timestamp",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "record_updated_timestamp",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "sku_description",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "upc_code",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             }
           ]
         },
@@ -215,102 +215,102 @@
           "column_configs": [
             {
               "column_name": "address",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "retail_control_number",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "city",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "close_date",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "county",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "effective_from",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "effective_to",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "is_current",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "latitude",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "longitude",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "open_date",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "record_created_timestamp",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "record_updated_timestamp",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "state",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "store_age_days",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "store_hours",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "store_key",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "store_name",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "store_number",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "store_status",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "store_type",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "zip_code",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             }
           ]
         },
@@ -319,67 +319,67 @@
           "column_configs": [
             {
               "column_name": "current_forecast",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "current_minimum",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "current_on_hand",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "days_of_supply",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "inventory_coverage_ratio",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "needs_replenishment",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "overstocked",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "product_key",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "record_created_timestamp",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "record_updated_timestamp",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "sku_description",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "stock_status",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "store_key",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "store_number",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "upc_code",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             }
           ]
         },
@@ -388,125 +388,125 @@
           "column_configs": [
             {
               "column_name": "avg_transaction_value",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "avg_unit_price",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "coupon_discount_total",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "date_key",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "discount_penetration_pct",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "gross_revenue",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "loyalty_discount_total",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "loyalty_penetration_pct",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "loyalty_transactions",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "max_unit_price",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "min_unit_price",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "multi_unit_discount_total",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "net_revenue",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "net_units",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "product_key",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "record_created_timestamp",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "record_updated_timestamp",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "return_amount",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "return_rate_pct",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "return_transaction_count",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "store_key",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "store_number",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "total_discount",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "transaction_count",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "transaction_date",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "unique_loyalty_customers",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "unique_transactions",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "units_returned",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "units_sold",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "upc_code",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             }
           ]
         }
@@ -526,13 +526,13 @@
             },
             {
               "column_name": "brand",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "city",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "in_stock_rate"
@@ -542,37 +542,37 @@
             },
             {
               "column_name": "needs_replenishment",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "overstock_count"
             },
             {
               "column_name": "overstocked",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "product_category",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "product_name",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "replenishment_needed_count"
             },
             {
               "column_name": "state",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "stock_status",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "stockout_locations"
@@ -582,13 +582,13 @@
             },
             {
               "column_name": "store_name",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "store_number",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "total_forecast"
@@ -604,8 +604,8 @@
             },
             {
               "column_name": "upc_code",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             }
           ]
         },
@@ -629,32 +629,32 @@
             },
             {
               "column_name": "brand",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "city",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "coupon_discounts"
             },
             {
               "column_name": "day_of_week_name",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "gross_revenue"
             },
             {
               "column_name": "is_premium",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "is_weekend",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "loyalty_discounts"
@@ -670,49 +670,49 @@
             },
             {
               "column_name": "month",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "month_name",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "product_category",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "product_name",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "quarter",
-              "get_example_values": true
+              "enable_format_assistance": true
             },
             {
               "column_name": "return_transactions"
             },
             {
               "column_name": "state",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "store_name",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "store_number",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "store_type",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "total_discounts"
@@ -740,12 +740,12 @@
             },
             {
               "column_name": "upc_code",
-              "get_example_values": true,
-              "build_value_dictionary": true
+              "enable_format_assistance": true,
+              "enable_entity_matching": true
             },
             {
               "column_name": "year",
-              "get_example_values": true
+              "enable_format_assistance": true
             }
           ]
         }
