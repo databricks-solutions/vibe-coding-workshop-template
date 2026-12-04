@@ -218,10 +218,8 @@ Every trusted asset table should have `column_configs` in the Genie Space JSON t
 | Property | Purpose | When to Set |
 |---|---|---|
 | `synonyms` | User-friendly alternative names for NLQ matching | All dimension columns users might reference by alternate names |
-| `get_example_values` | Genie samples real values for LLM context | All filterable dimension columns |
-| `build_value_dictionary` | Low-cardinality lookup for exact matching | Text columns with < ~100 distinct values that users filter by |
-| `enable_format_assistance` | Genie assists with value formatting | All dimension columns (dates, text, IDs, flags) |
-| `enable_entity_matching` | Fuzzy entity name matching | Text/categorical columns users filter by (names, codes, flags) |
+| `enable_format_assistance` | Genie samples real values and assists with value formatting (replaces v1 `get_example_values`) | All filterable dimension columns (dates, text, IDs, flags) |
+| `enable_entity_matching` | Value dictionary and entity name matching (replaces v1 `build_value_dictionary`) | Text/categorical columns users filter by (names, codes, flags), ideally < ~100 distinct values |
 
 **Synonym Placement:**
 - **column_configs `synonyms`** → Genie Space JSON (or metric view YAML `synonyms` field)

@@ -113,10 +113,12 @@ The workshop App uses **Lakebase** as its backend database for tracking particip
 - Grant the AD group permission to create and access Lakebase databases:
 
 ```sql
--- Grant Lakebase usage (if using Unity Catalog-governed access)
+-- Grant catalog access for the workshop schemas (Lakebase Autoscaling itself needs no Unity Catalog grant)
 GRANT USE CATALOG ON CATALOG workshop TO `workshop-participants`;
 GRANT CREATE SCHEMA ON CATALOG workshop TO `workshop-participants`;
 ```
+
+> **Optional Step 9 (register Lakebase in Unity Catalog):** registering a Lakebase Autoscaling database as a read-only catalog also requires **CREATE CATALOG** on the metastore for the person running `databricks postgres create-catalog`. Grant it only if participants will do the optional Step 9.
 
 > **Why Lakebase:** The workshop App uses a managed PostgreSQL instance (Lakebase) to persist application state, guide participants through each stage, and store configuration. This eliminates the need for external database provisioning.
 
@@ -126,15 +128,15 @@ Before the workshop, the organizer should deploy the workshop App and verify it 
 
 ```bash
 # Deploy the workshop app (run from the project root)
-databricks apps create --name workshop-guide --profile DEFAULT
+databricks apps create --name workshop-guide --profile <profile-name>
 
 # Verify the app is running
-databricks apps get --name workshop-guide --profile DEFAULT
+databricks apps get --name workshop-guide --profile <profile-name>
 ```
 
 Participants should be able to access the App URL from their browser once it's deployed.
 
-> **Sizing guidance:** Lakebase instances for workshop use are lightweight — the default configuration is sufficient for up to 50 concurrent participants.
+> **Sizing guidance:** Lakebase projects for workshop use are lightweight — the default configuration is sufficient for up to 50 concurrent participants.
 
 ---
 
@@ -188,7 +190,7 @@ The workshop runs from one of **two clients**. Steps **9–11 below are the loca
 
 | Client | What to do | Auth | Local install |
 |---|---|---|---|
-| **AI IDE + Databricks CLI** (laptop) | Complete **§9, §10, §11** below. | You authenticate locally (PAT / `databricks auth login`) — §11. | Databricks CLI + Node.js v22+ + Git. |
+| **AI IDE + Databricks CLI** (laptop) | Complete **§9, §10, §11** below. | You authenticate locally (OAuth `databricks auth login`; PAT as a fallback) — §11. | Databricks CLI + Node.js v22+ + Git. |
 | **Genie Code** (in-workspace) | **Skip §9–§11.** | **Pre-authenticated** to its host workspace — no PAT, no `databricks configure`, no token. | **None** — runs inside Databricks on **serverless** compute. |
 
 > **Genie Code participants:** there is nothing to install or authenticate locally. Instead, before you begin: (0) **first-run kickstart — set up the repo in two locations**: `git clone` the workshop repo into your **user project** (`/Workspace/Users/<you>/vibe-coding-workshop`, which becomes `artifact_root` — a git working tree, so the bundles you generate are recognized as Databricks Asset Bundles) and **copy** the tree into your **per-user skills folder** (`/Workspace/Users/<you>/.assistant/skills/vibe-coding-workshop`) for skill discovery — see [AGENTS.md](AGENTS.md) → "Genie Code (in-workspace agent)" for the exact two commands. Genie Code's default **Auto-approve** mode always blocks the agent's copy into `.assistant/`, so set Genie Code approvals to **Ask first** (the ⋮ menu, Settings, Actions) and click Allow on the copy, or open `setup/publish_skills.ipynb` in your clone and click Run all; (1) confirm you can open the workshop project in Genie Code; (2) confirm your **per-user prefixed** target catalog/schema and app name so your artifacts stay isolated in the shared catalog (this is the workshop's isolation contract); (3) know that deploys run from the project's bundle-folder page (`bundle deploy --target dev`) and the App's frontend is **built server-side** (no local Node step). For exactly how Genie Code behaves — pre-auth, serverless, page-context CLI, file placement — see the `skills/genie-code-environment` manifest (load it once at the start of your session). Everything else in this guide (Admin §1–§5, IDE §6–§8) applies to both clients.
@@ -226,7 +228,7 @@ curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.s
 databricks --version
 ```
 
-You should see output like `Databricks CLI v0.x.x`. Any recent version is acceptable.
+You should see output like `Databricks CLI v0.295.0`. The workshop skills require **version 0.295.0 or later** (`>= 0.295.0`). If `databricks --version` reports an older version, upgrade (`brew upgrade databricks` on macOS, or re-run the install command above).
 
 > **Troubleshooting:** If you encounter security-related installation issues in a corporate environment, submit a software exception request through your IT portal.
 
@@ -262,11 +264,23 @@ git --version
 
 ### 11. Authenticate to the Workspace and Validate Connectivity
 
-> **IDE/CLI client only.** This is the single home for local authentication. **Genie Code is already authenticated** to its host workspace (it runs inside Databricks) — Genie Code participants skip this section entirely; there is no PAT, `databricks configure`, or token to set up.
+> **IDE/CLI client only.** This is the single home for local authentication. **Genie Code is already authenticated** to its host workspace (it runs inside Databricks) — Genie Code participants skip this section entirely; there is no login, PAT, or token to set up.
 
-Once the CLI is installed, configure it to connect to your workshop workspace.
+Once the CLI is installed, sign in to your workshop workspace with OAuth (recommended).
 
-#### Step 11a: Generate a Personal Access Token (PAT)
+#### Step 11a: Log in with OAuth
+
+```bash
+databricks auth login --host https://<your-workspace-url> --profile <profile-name>
+```
+
+A browser window opens; sign in and approve. The CLI saves the result as a profile in `~/.databrickscfg`.
+
+> **The profile can have any name.** Choose any `<profile-name>` you like (for example `workshop`), as long as you use the same name wherever the workshop asks for it: as `--profile <profile-name>` on CLI commands, and when the workshop app's installer (`./vibe2value`, in the companion vibe-coding-workshop-app repo) records your profile (`workspace.profile` in its `user-config.yaml`).
+
+#### Step 11b: Fallback — personal access token (PAT)
+
+Use this only if OAuth login is not available to you.
 
 1. Log in to your Databricks workspace in a browser.
 2. Click your **user icon** (top-right corner) > **Settings**.
@@ -275,12 +289,10 @@ Once the CLI is installed, configure it to connect to your workshop workspace.
 5. Provide a comment (e.g., `workshop-token`) and set an expiration (e.g., 7 days).
 6. **Copy the token immediately** — you won't be able to see it again.
 
-#### Step 11b: Configure the Databricks CLI
-
-Open a terminal in your IDE and run:
+Then run:
 
 ```bash
-databricks configure --profile DEFAULT
+databricks configure --profile <profile-name>
 ```
 
 When prompted, enter:
@@ -288,36 +300,31 @@ When prompted, enter:
 | Prompt | Value |
 |---|---|
 | **Databricks Host** | `https://<your-workspace-url>` (provided by workshop organizer) |
-| **Personal Access Token** | The token you generated in Step 11a |
+| **Personal Access Token** | The token you generated above |
 
 #### Step 11c: Validate Connectivity
 
 Run the following command to confirm authentication:
 
 ```bash
-databricks auth env --profile DEFAULT
+databricks current-user me --profile <profile-name>
 ```
 
-**Expected output** (values will vary):
-
-```
-DATABRICKS_HOST=https://<your-workspace-url>
-DATABRICKS_TOKEN=dapi********************************
-```
+You should see your user name and email.
 
 Additionally, verify you can list workspace contents:
 
 ```bash
-databricks workspace list / --profile DEFAULT
+databricks workspace list / --profile <profile-name>
 ```
 
 You should see a list of top-level workspace folders (e.g., `/Repos`, `/Users`, `/Shared`).
 
 > **If authentication fails:**
 > - Double-check the workspace URL (no trailing slash).
-> - Regenerate your PAT and reconfigure.
+> - Re-run `databricks auth login --host https://<your-workspace-url> --profile <profile-name>` (or, if you use a PAT, regenerate it and reconfigure).
 > - Ensure your AD group membership has been provisioned (Step 1).
-> - If using OAuth instead of PAT, refer to the [Databricks CLI authentication docs](https://docs.databricks.com/en/dev-tools/cli/authentication.html).
+> - For other authentication options, refer to the [Databricks CLI authentication docs](https://docs.databricks.com/en/dev-tools/cli/authentication.html).
 
 ---
 
@@ -349,8 +356,8 @@ Use this checklist to confirm everything is ready:
 - [ ] Databricks CLI installed (`databricks --version` works)
 - [ ] Node.js v22+ installed (`node --version` returns v22+) — required for Path A (AppKit)
 - [ ] Git installed (`git --version` works)
-- [ ] CLI authenticated (`databricks auth env --profile DEFAULT` returns valid credentials)
-- [ ] Workspace accessible (`databricks workspace list / --profile DEFAULT` returns results)
+- [ ] CLI authenticated (`databricks current-user me --profile <profile-name>` returns your user)
+- [ ] Workspace accessible (`databricks workspace list / --profile <profile-name>` returns results)
 
 **Genie Code client only:** no local install/auth — confirm you can open the project in Genie Code and that your per-user prefixed catalog/schema + app name are set.
 
@@ -367,7 +374,7 @@ Use this checklist to confirm everything is ready:
 | **Lakebase not available** | Admin needs to enable Lakebase in Workspace Settings > Compute > Lakebase (Step 5). |
 | **Workshop App fails to start** | Check that Lakebase is enabled, the AD group has the Consumer entitlement, and the app was deployed with correct permissions. Review app logs via `databricks apps get-logs --name workshop-guide`. |
 | **CLI install blocked by corporate policy** | Submit a software exception request through your IT portal. |
-| **`databricks auth env` returns an error** | Regenerate your PAT and reconfigure with `databricks configure --profile DEFAULT`. |
+| **`databricks current-user me` returns an error** | Re-run `databricks auth login --host https://<your-workspace-url> --profile <profile-name>` (PAT users: regenerate the token and run `databricks configure --profile <profile-name>`). |
 | **IDE AI features not working** | Verify your license/subscription is active and the correct model is selected. |
 
 ---

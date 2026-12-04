@@ -18,7 +18,7 @@ Use this reference when an AppKit app was originally wired against a **Model Ser
 Confirm the new Agent App is deployed and healthy:
 
 ```bash
-databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json | jq '{state: .status.state, url: .url}'
+databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json | jq '{state: .app_status.state, url: .url}'
 ```
 
 Expect `{"state": "RUNNING", "url": "https://..."}`. If the Agent App doesn't exist yet, complete [Track A 07-deploy-and-query](../../../../genai-agents/tracks/A-custom-agent-apps/07-deploy-and-query/SKILL.md) with `target=databricks_apps` first, then return here.

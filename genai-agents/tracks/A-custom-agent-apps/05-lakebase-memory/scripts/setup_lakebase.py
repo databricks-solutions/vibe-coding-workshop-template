@@ -2,16 +2,18 @@
 """Setup Lakebase memory tables for a GenAI agent.
 
 Run as a Databricks notebook or locally with appropriate Lakebase access.
-Customize the instance name and embedding endpoint for your project.
+Customize the Lakebase endpoint path and embedding endpoint for your project.
+Lakebase is Autoscaling-only: the endpoint path is
+projects/<project>/branches/<branch>/endpoints/<endpoint>.
 """
 
 # COMMAND ----------
 
 # Parameters — set these for your project
-dbutils.widgets.text("lakebase_instance_name", "my-agent-lakebase")
+dbutils.widgets.text("lakebase_endpoint", "projects/my-agent/branches/production/endpoints/primary")
 dbutils.widgets.text("agent_name", "my-agent")
 
-instance_name = dbutils.widgets.get("lakebase_instance_name")
+lakebase_endpoint = dbutils.widgets.get("lakebase_endpoint")
 agent_name = dbutils.widgets.get("agent_name")
 
 # COMMAND ----------
@@ -22,13 +24,13 @@ try:
     from agents.memory import ShortTermMemory, LongTermMemory
 
     print("Setting up short-term memory (CheckpointSaver)...")
-    short_term = ShortTermMemory(instance_name=instance_name)
+    short_term = ShortTermMemory(autoscaling_endpoint=lakebase_endpoint)
     short_term.setup()
     print("Short-term memory tables created")
 
     print("Setting up long-term memory (DatabricksStore)...")
     long_term = LongTermMemory(
-        instance_name=instance_name,
+        autoscaling_endpoint=lakebase_endpoint,
         embedding_endpoint="databricks-gte-large-en",
         embedding_dims=1024,
     )
@@ -40,15 +42,14 @@ except ImportError:
 
     # Option B: Direct SQL setup for standard Lakebase tables
     # Adapt this to your schema requirements.
-    import os
     from databricks.sdk import WorkspaceClient
 
     w = WorkspaceClient()
-    creds = w.api_client.do(
-        "POST",
-        "/api/2.0/database/credentials",
-        body={"instance_name": instance_name},
-    )
+    # Lakebase Autoscaling: credentials are generated for the endpoint path;
+    # connect to the endpoint host as the current Databricks identity.
+    host = w.postgres.get_endpoint(name=lakebase_endpoint).status.hosts.host
+    cred = w.postgres.generate_database_credential(endpoint=lakebase_endpoint)
+    user = w.current_user.me().user_name
 
     # Connect and create tables
     try:
@@ -57,11 +58,11 @@ except ImportError:
 
         async def setup_tables():
             conn = await asyncpg.connect(
-                host=creds.get("host"),
-                port=int(creds.get("port", 443)),
-                user=creds.get("username"),
-                password=creds.get("password"),
-                database=creds.get("database", "default"),
+                host=host,
+                port=5432,
+                user=user,
+                password=cred.token,
+                database="databricks_postgres",
                 ssl="require",
             )
             try:
@@ -115,5 +116,5 @@ except ImportError:
 print("\n" + "=" * 60)
 print("Lakebase memory setup complete!")
 print("=" * 60)
-print(f"Instance: {instance_name}")
+print(f"Lakebase endpoint: {lakebase_endpoint}")
 print(f"Agent: {agent_name}")

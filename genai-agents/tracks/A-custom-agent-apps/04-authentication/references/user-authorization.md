@@ -53,11 +53,10 @@ Only declare scopes your agent actually needs.
 
 | Scope | Grants access to |
 | --- | --- |
-| `sql.warehouses` | SQL warehouse operations |
-| `sql.statement-execution` | Execute SQL statements |
-| `dashboards.genie` | Genie Space queries |
-| `serving.serving-endpoints` | Model Serving endpoint calls |
-| `vectorsearch.vector-search-endpoints` | Vector Search queries |
+| `sql` | SQL warehouse operations and statement execution (replaces `sql.warehouses`, `sql.statement-execution`) |
+| `genie` | Genie Space queries (replaces `dashboards.genie`) |
+| `model-serving` | Model Serving endpoint calls (replaces `serving.serving-endpoints`) |
+| `vector-search` | Vector Search queries (replaces `vectorsearch.*`) |
 | `catalog.tables` | Unity Catalog table metadata |
 | `catalog.connections` | Unity Catalog connections |
 | `workspace.files` | Workspace file operations |

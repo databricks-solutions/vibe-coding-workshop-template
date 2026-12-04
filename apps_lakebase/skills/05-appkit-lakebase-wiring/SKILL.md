@@ -283,6 +283,18 @@ Every data endpoint must return this shape:
 
 ### 2c. CRUD Route Pattern (with Mock Fallback)
 
+**Narrowing Express inputs.** `req.query.*` values are typed `string | ParsedQs | (string | ParsedQs)[] | undefined`, so `String(req.query.x ?? "y")` trips `@typescript-eslint/no-base-to-string` and `parseInt(req.query.x as string)` hides bad input. Put these helpers at the top of the file that defines your routes (keep only the ones you use) and use them for every query value:
+
+```typescript
+const str = (v: unknown, d = "") => (typeof v === "string" ? v : d);
+const int = (v: unknown, d: number) => {
+  const n = typeof v === "string" ? Number.parseInt(v, 10) : NaN;
+  return Number.isFinite(n) ? n : d;
+};
+```
+
+In `catch` blocks, build the message with `err instanceof Error ? err.message : String(err)` — `` `${err}` `` fails `@typescript-eslint/restrict-template-expressions`.
+
 Every route follows try/catch with mock fallback:
 
 ```typescript
@@ -290,13 +302,15 @@ import type { Request, Response } from "express";
 
 app.get("/api/orders", async (req: Request, res: Response) => {
   try {
+    const limit = Math.min(int(req.query.limit, 50), 200);
     const result = await AppKit.lakebase.query(
-      `SELECT * FROM ${DB_SCHEMA}.orders ORDER BY created_at DESC`
+      `SELECT * FROM ${DB_SCHEMA}.orders ORDER BY created_at DESC LIMIT $1`,
+      [limit]
     );
     console.log(`[Lakebase] /api/orders returned ${result.rows.length} rows`);
     res.json({ data: result.rows, source: "live" });
   } catch (err) {
-    console.warn(`[Lakebase] /api/orders fallback: ${err}`);
+    console.warn(`[Lakebase] /api/orders fallback: ${err instanceof Error ? err.message : String(err)}`);
     res.json({
       data: [{ id: 1, customer_name: "Demo", amount: 99.99, status: "mock" }],
       source: "mock",
@@ -331,7 +345,7 @@ app.get("/api/health/lakebase", async (req, res) => {
     await AppKit.lakebase.query("SELECT 1");
     res.json({ status: "connected", source: "live" });
   } catch (err) {
-    res.json({ status: "disconnected", error: String(err), source: "mock" });
+    res.json({ status: "disconnected", error: err instanceof Error ? err.message : String(err), source: "mock" });
   }
 });
 ```
@@ -454,14 +468,26 @@ The field-name mismatch class of bugs (e.g., `image` vs `imageUrl`) is eliminate
 
 ```bash
 cd apps_lakebase/$APP_NAME
-npm run build   # Must pass with zero errors
+npm run lint && npm run typecheck && npm run build && npm test   # Must pass with zero errors
 ```
 
-Fix TypeScript, ESM, or import errors now. Each deploy cycle takes 3-5 minutes — catching errors locally saves significant time.
+Fix lint, type, ESM, or import errors now. Each deploy cycle takes 3-5 minutes — catching errors locally saves significant time. Use the script names in your scaffold's `package.json`. If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`. On Genie Code (no local `npm`), skip this and read server-side build errors at `<app-url>/logz` in a browser, per `03-appkit-deploy`.
 
-### 4a2. Validate (optional but recommended)
+> **Lint note — tests outside the tsconfigs.** If your scaffold uses ESLint with typed linting (an `eslint.config.js` with `projectService`) and `tests/` is not covered by a build tsconfig, `tests/smoke.spec.ts` fails with "was not found by the project service". Either add `tests` to a tsconfig `include`, or allow the default project in `eslint.config.js`:
+>
+> ```js
+> languageOptions: {
+>   parserOptions: { projectService: { allowDefaultProject: ["tests/*.ts"] } },
+> },
+> ```
+>
+> Newer scaffolds lint with `oxlint` and have no `eslint.config.js`; this note does not apply there.
 
-Run the full AppKit validator to catch issues that `npm run build` alone misses — TypeScript strict mode errors (e.g., `app` parameter implicitly `any`), smoke test selector regressions, and resource binding problems:
+### 4a2. Validate (optional — only after the first deploy)
+
+`databricks apps validate` runs the full AppKit validator (TypeScript strict-mode errors such as an implicit-`any` `app` parameter, smoke test selector regressions, resource bindings). It is **not** a required gate — `npm run lint && npm run typecheck && npm run build && npm test` is.
+
+> **Warning:** `databricks apps validate` boots the AppKit server locally. For Lakebase-backed apps that can create the app schema under **your** identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
 
 ```bash
 databricks apps validate --profile $PROFILE
@@ -469,22 +495,22 @@ databricks apps validate --profile $PROFILE
 
 If the smoke test fails because of default selectors ("Minimal Databricks App", "hello world"), update `tests/smoke.spec.ts` heading and text assertions to match your app's actual content. See [testing.md](https://github.com/databricks/databricks-agent-skills/blob/main/skills/databricks-apps/references/testing.md).
 
-> **Client note — Genie Code:** `databricks apps validate` is **hard-blocked** via `runDatabricksCli`. Skip it and rely on the **server-side build logs** after deploy; see `03-appkit-deploy` Step 1 (Client note).
+> **Client note — Genie Code:** `databricks apps validate` is **hard-blocked** via `runDatabricksCli`. Skip it and rely on the **server-side build logs** after deploy (read them at `<app-url>/logz`); see `03-appkit-deploy` Step 1 (Client note).
 
 ### 4b. Local Validation (Build Only)
 
-> **Do NOT run `npm run dev` at this step.** The `lakebase()` plugin throws `ConfigurationError` when `LAKEBASE_ENDPOINT` and `PGHOST` are not set. These env vars are provisioned by the platform on first deploy. `npm run build` is sufficient — it validates all TypeScript, imports, and bundling without executing the code.
+> **Do NOT run `npm run dev` at this step.** The `lakebase()` plugin throws `ConfigurationError` when `LAKEBASE_ENDPOINT` and `PGHOST` are not set. These env vars are provisioned by the platform on first deploy. The gate from 4a is sufficient — `npm run build` validates all TypeScript, imports, and bundling without executing the code.
 
 ```bash
 cd apps_lakebase/$APP_NAME
-npm run build   # Must pass with zero errors
+npm run lint && npm run typecheck && npm run build && npm test   # Must pass with zero errors
 ```
 
 Runtime testing (`npm run dev`, `curl` endpoints, UI verification) happens **after deployment** in the **Deploy and E2E Test** step. After that deploy creates the Lakebase project and you configure `.env` with connection details, `npm run dev` works locally with live data.
 
 ### 4c. What to Verify at This Step
 
-Since `npm run dev` is not available, verify these through `npm run build` output:
+Since `npm run dev` is not available, verify these through the 4a gate output (`npm run build` for compile errors):
 
 - Zero TypeScript errors (catches incorrect types, missing imports)
 - All `@databricks/lakebase` and `@databricks/appkit` imports resolve
@@ -520,7 +546,7 @@ Detailed callouts are embedded inline at the relevant step. This table is a comp
 |------|------------------|
 | Check live Lakebase docs | `npx @databricks/appkit docs "lakebase"` |
 | Derive schema name | `DB_SCHEMA=$(echo "$APP_NAME" \| tr '-' '_')` |
-| Build gate | `npm run build` (must pass with zero errors) |
+| Build gate | `npm run lint && npm run typecheck && npm run build && npm test` (must pass with zero errors) |
 | Test health endpoint (after deploy) | `curl -s "$APP_URL/api/health/lakebase" -H "Authorization: Bearer $TOKEN" \| jq .` (IDE only — see note) |
 
 > **Client note — Genie Code:** a plain `curl … -H "Authorization: Bearer $TOKEN"` does **not** work (`auth token` hard-blocked; raw Bearer rejected by AppKit's OAuth gate → 401). Two working paths: **(1) browser** — open the app URL and read the `ConnectionStatus` indicator (live/mock), plus `databricks apps logs <name>` for `[Lakebase]` query lines; **(2) programmatic** — hit `/api/health/lakebase` via the **3-hop OAuth `requests.Session()` pattern** in `03-appkit-deploy` "Testing Deployed App APIs" (Client note).

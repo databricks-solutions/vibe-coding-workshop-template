@@ -203,6 +203,26 @@ def silver_transactions():
 
 **Which to use?** Databricks documents `dp` as the recommended API and both `@dp.expect_all_or_drop()` and `@dp.expect_all()` exist. We keep `import dlt` as this skill's standard only so the rules loader and decorators stay uniform across the framework — **not** because `dp` lacks expectations. To migrate: change `import dlt` → `from pyspark import pipelines as dp`, `@dlt.` → `@dp.`, and `dlt.read_stream(x)` → `spark.readStream.table(x)`. See the [Lakeflow pipelines Python reference](https://docs.databricks.com/aws/en/ldp/developer/python-ref) for the full decorator mapping.
 
+### Column comments: declare them in the table definition
+
+The pipeline rewrites Silver tables on each run, so column comments applied by hand afterwards are lost. Put them in `@dlt.table(schema=...)` as a DDL string with a `COMMENT` per column (`schema=` is the complete schema definition, so list every returned column with its type). The example is abbreviated on purpose; the marker line is not valid DDL:
+
+```python
+@dlt.table(
+    name="silver_transactions",
+    schema="""
+        transaction_id STRING NOT NULL COMMENT 'Unique transaction identifier from POS. Business key.',
+        store_number STRING COMMENT 'Store where the sale happened. FK to silver_store_dim.',
+        <<< ABBREVIATED: list EVERY column the function returns (all Bronze columns plus derived ones) >>>
+        processed_timestamp TIMESTAMP COMMENT 'When the Silver pipeline processed the record.'
+    """,
+    table_properties={...},  # standard Silver properties (see Non-Negotiable Defaults)
+    cluster_by_auto=True,
+)
+```
+
+See `references/silver-table-patterns.md` → "Column Comments Live in the Table Definition".
+
 ---
 
 ## File Structure
@@ -561,6 +581,7 @@ Before considering the Silver layer complete, verify each item and confirm its s
 - [ ] No `clusters:` block in pipeline YAML (serverless manages compute)
 - [ ] Deduplication applied where Bronze may have duplicate records
 - [ ] `processed_timestamp` added to every Silver table
+- [ ] Column comments declared in the table definition (`@dlt.table(schema=...)` with a `COMMENT` per column), not applied by hand afterwards
 - [ ] Event timestamps preserved from Bronze (not replaced by processing time)
 - [ ] (User-triggered) Anomaly detection enabled on Silver schema (Phase 7)
 - [ ] (User-triggered) Metadata tables (e.g., `dq_rules`) excluded from anomaly detection

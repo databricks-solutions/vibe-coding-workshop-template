@@ -34,7 +34,7 @@ Refer if there are any pre-req documents avaible as part of the projects or inte
 - [ ] UC tables created and seeded (gold-layer listing data)
 - [ ] UC functions (TVFs) created and returning results
 - [ ] Genie Space created, configured, and answering queries via API
-- [ ] Lakebase instance running with tables created
+- [ ] Lakebase project (Autoscaling) running with tables created
 - [ ] Foundation Model endpoint reachable and supports function calling
 - [ ] All environment variables collected
 

@@ -140,6 +140,7 @@ When `databricks apps deploy` pushes code to the platform, the following sequenc
 - **NEVER** modify the scaffold's `package.json` dependency versions, aliases, or overrides. If `rolldown-vite`, `@playwright/test`, or other packages were included by `databricks apps init`, leave them as-is — the scaffold is tested to deploy on the platform.
 - **DO** let scaffolded `prebuild` hooks run (`appkit sync`, `appkit generate-types`). Warnings about `@ast-grep/napi` are harmless and guarded by `2>/dev/null; true`.
 - **DO** note that `databricks bundle deploy` (and `databricks apps deploy` which calls it internally) uses `.gitignore` patterns for file exclusion — NOT `.databricksignore`.
+- **DO** anchor root-only ignore rules. Unanchored rules in a parent repo's `.gitignore` (e.g. Python-style `lib/`) also exclude matching folders inside the app (e.g. `client/src/lib/`), so the platform build fails with `TS2307 Cannot find module '../lib/...'` while local builds pass. Write `/lib/` instead of `lib/`.
 
 **Authoritative source:** [Databricks Apps deploy — deployment logic](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/deploy) and [post-deployment behavior](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/app-runtime).
 
@@ -225,15 +226,24 @@ grep "name:" $APP_NAME/databricks.yml | head -2
 
 Note: The AppKit scaffold does not include a `name:` field in `app.yaml` — the app name is defined only in `databricks.yml` under `bundle.name` and `resources.apps`.
 
-Run the AppKit validator to check `app.yaml` schema, resource bindings, and manifest validity:
+Validate the bundle config (YAML syntax, `valueFrom` references, resource declarations) — this never boots the app:
 
 ```bash
-cd $APP_NAME && databricks apps validate --profile $PROFILE
+databricks bundle validate --profile $PROFILE
+```
+
+Then run the local quality gate (required) — use the script names in the scaffold's `package.json`. If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`.
+
+
+```bash
+cd $APP_NAME && npm run lint && npm run typecheck && npm run build && npm test
 ```
 
 Fix any reported errors before proceeding.
 
-> **Client note — Genie Code:** `databricks apps validate` is **hard-blocked** via `runDatabricksCli` (not allow-listed). Skip this gate on Genie Code. The platform runs the same validation server-side during the build pipeline, but those build logs are **not readable from compute** — `databricks apps logs <name>` returns an OAuth-token error. Read the authoritative schema/compile signal at **`<app-url>/logz` in a browser** (where you are already authenticated) instead.
+Optionally, `databricks apps validate --profile $PROFILE` also checks `app.yaml` schema, resource bindings, and manifest validity. **Warning:** `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
+
+> **Client note — Genie Code:** `databricks apps validate` is **hard-blocked** via `runDatabricksCli` (not allow-listed). Skip `apps validate` on Genie Code. The platform runs the same validation server-side during the build pipeline, but those build logs are **not readable from compute** — `databricks apps logs <name>` returns an OAuth-token error. Read the authoritative schema/compile signal at **`<app-url>/logz` in a browser** (where you are already authenticated) instead.
 
 **Cross-validate `valueFrom` references against `databricks.yml` resources.** Every `valueFrom:` in `app.yaml` must have a matching resource declaration in `databricks.yml`. If not, `databricks apps deploy` (which runs `bundle deploy` internally) will fail to resolve the resource and the env var will be empty at runtime.
 
@@ -338,7 +348,7 @@ databricks apps deploy --skip-build --profile $PROFILE
 
 > **Resource-sensitive deploys:** `databricks apps deploy` runs `bundle deploy` internally, which resets the app's resource list to match `databricks.yml`. If resources were added outside the bundle (e.g., via REST API), a bundle deploy removes them. In that case, sync code first with `databricks bundle deploy --profile $PROFILE`, then trigger a run separately with `databricks apps deploy --profile $PROFILE` (which rebuilds from the already-synced workspace source without resetting resources). If no code changes are needed, skip redeployment entirely.
 
-For Lakebase Autoscaling, use `postgres_project`/`postgres_branch`/`postgres_endpoint` resources (CLI v0.287.0+) if you want bundle-managed project lifecycle. For Lakebase Provisioned, use `database_instance` + `app.resources[].database` (CLI v0.265.0+). Do not mix the two models.
+For Lakebase, use `postgres_project`/`postgres_branch`/`postgres_endpoint` resources (CLI v0.287.0+) if you want bundle-managed project lifecycle, and bind the app with `app.resources[].postgres` (branch + database).
 
 > **Client note — Genie Code (SDK SNAPSHOT path):** the `postgres_*` bundle resources and the `bundle deploy` resource-reconciliation above are the **IDE/CLI** path. On Genie Code the reliable deploy is `w.apps.deploy(<name>, AppDeployment(source_code_path=…, mode=SNAPSHOT))`, which **copies source and does NOT apply `databricks.yml` app-`resources`** (P35) — so bind the `postgres` resource over REST/SDK (`PATCH /api/2.0/apps/{name}` or `w.apps.update`) **before** the plugin-bearing deploy, never via `databricks.yml`. `valueFrom: postgres` resolves only once that resource is bound; an unbound app carrying it boots `CRASHED` (P37b/d). See `04-appkit-plugin-add/references/plugin-lakebase.md` "SNAPSHOT-path counterpart" for the exact body. Deployed-app verification on Genie Code: the browser OAuth session is the authoritative path — the programmatic 3-hop `requests.Session()` replay is best-effort and frequently fails from serverless compute.
 
@@ -346,17 +356,19 @@ For Lakebase Autoscaling, use `postgres_project`/`postgres_branch`/`postgres_end
 
 > **Client note — Genie Code (`server()` serves the client; "Cannot GET /" is an outDir mismatch, not missing static code):** Phase 0 confirmed `server()` auto-serves the built client from a project-root-relative auto-detected dir — `dist`, `client/dist`, `build`, `public`, or `out` (`build/` is **NOT** platform-reserved) — with **no** `express.static`/`sendFile` in `server/server.ts`. So do not author static serving. "Cannot GET /" comes from the client bundle landing OUTSIDE that list: the classic trap is a root-level `vite.config` with `root: "client"` + `outDir: "../dist/client"` (emits `dist/client/`). Fix: use the scaffold's `client/vite.config.ts` (outDir → `client/dist`) or pass `server({ staticPath: "<resolved-dir>" })`. Note the server bundle (`build/index.mjs` / `dist/server.js` in `app.yaml`'s command) is the esbuild SERVER output — unrelated to the client bundle, and further evidence `build/` is fine. SPA deep-link fallback is also built in: AppKit's `StaticServer.setup()` registers `app.get("*", serveIndex)` for every non-`/api`/`/query` GET, so react-router deep links survive a hard refresh with no server code from you (verified in AppKit source).
 
-> **Provisioned is being retired.** Databricks is migrating Lakebase Provisioned to Autoscaling through 2026 with no customer action required. New work should use the Autoscaling `postgres_*` model; the Provisioned `database_instance` path above is retained only for pre-existing instances.
+> **Lakebase Provisioned is retired; Lakebase is Autoscaling-only.** If you see `database_instance`, the app resource key `database`, or `databricks database` in old material, migrate to the `postgres` equivalents (`postgres_projects`, app resource `postgres`, `databricks postgres`).
 
 Wait for completion — typically 1-3 minutes for redeployments, 3-5 minutes for first deploys. Do not treat longer waits as failures until 7+ minutes have elapsed.
 
 Verify the app is running before proceeding:
 
 ```bash
-databricks apps get $APP_NAME --output json --profile $PROFILE | jq '{status: .status.state, compute: .compute_status.state}'
+databricks apps get $APP_NAME --output json --profile $PROFILE | jq '{app: .app_status.state, compute: .compute_status.state}'
 ```
 
-> **Note:** `status.state` may be `null` for up to 60 seconds after deployment even when the app is healthy. The definitive health signal is `compute_status.state: "ACTIVE"` plus clean logs showing the server is listening. If `compute` is `ACTIVE` but `status` is `null`, the app is running — proceed to Step 4.
+> **Note:** Expect `app: "RUNNING"` (`app_status.state`) and `compute: "ACTIVE"` (`compute_status.state`). `compute_status.state: "ACTIVE"` is the definitive health signal, together with clean logs showing the server is listening. (There is no `.status.state` field on `apps get`; use `.app_status.state`.)
+
+> **A successful deploy is not a running app.** `databricks apps deploy` printing success (exit 0, "App started successfully") does not mean the app process is running. Always confirm with the `apps get` check above, and read `databricks apps logs $APP_NAME --profile $PROFILE` if it is not `RUNNING`/`ACTIVE`.
 
 If `compute` is not `ACTIVE`, wait 30 seconds and re-check. Use `databricks apps logs $APP_NAME --follow --profile $PROFILE` to stream logs in real-time instead of polling repeatedly.
 
@@ -452,7 +464,7 @@ Repeat up to 3 times. If errors persist after 3 attempts, report them for manual
 | App loses resources after `stop` then `start` | `stop`/`start` cycle detaches manually-attached resources (e.g., postgres) | Avoid `stop`/`start` for apps with non-bundle resources. Redeploy instead. |
 | `databricks api put/patch` with complex JSON silently fails | The CLI `api` subcommand does not reliably handle nested JSON payloads | Use `curl` with bearer token for REST API calls that require complex JSON bodies |
 | `error resolving resource postgres for env LAKEBASE_ENDPOINT: resource postgres not found` | `app.yaml` uses `valueFrom: postgres` but no `postgres` resource declared in `databricks.yml`; `bundle deploy` stripped manually-attached resources | Add `postgres_project`/`postgres_branch`/`postgres_endpoint` resources to `databricks.yml` app definition; see `05-appkit-lakebase-wiring` skill prerequisites |
-| `app.yaml` syntax / validation error | Invalid YAML or bad `valueFrom` reference | Run `databricks apps validate --profile $PROFILE` to diagnose |
+| `app.yaml` syntax / validation error | Invalid YAML or bad `valueFrom` reference | Re-check the YAML and `valueFrom` names against `databricks.yml`; optionally run `databricks apps validate --profile $PROFILE` (after the first deploy for Lakebase apps — it boots the app locally) |
 | Env vars not available at startup | `command` does not run in a shell; env vars outside `app.yaml` are inaccessible | Define all needed variables in `app.yaml`'s `env` section |
 | `PERMISSION_DENIED` after deploy | SP missing permissions on declared resources | Ensure resources in `databricks.yml` have `permission` field; platform auto-grants on deploy |
 | `File is larger than 10485760 bytes` | Bundled file exceeds 10 MB limit | Use `requirements.txt`/`package.json` for deps; do not bundle large artifacts |
@@ -496,7 +508,8 @@ If the limit error persists, repeat with the next oldest stopped app — but sto
 | Task | Command |
 |------|---------|
 | Build | `npm run build` |
-| Validate config | `databricks apps validate --profile $PROFILE` |
+| Local gate | `npm run lint && npm run typecheck && npm run build && npm test` |
+| Validate config (optional, after first deploy) | `databricks apps validate --profile $PROFILE` |
 | Deploy (full) | `databricks apps deploy --profile $PROFILE` |
 | Deploy (skip build) | `databricks apps deploy --skip-build --profile $PROFILE` |
 | Sync code only (no restart) | `databricks bundle deploy --profile $PROFILE` |

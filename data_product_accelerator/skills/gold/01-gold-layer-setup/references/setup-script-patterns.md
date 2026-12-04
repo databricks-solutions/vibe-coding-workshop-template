@@ -130,6 +130,7 @@ COMMENT '{escape_sql_string(description)}'"""
 
 **Key design decisions:**
 - `CREATE OR REPLACE` for idempotent execution
+- Column comments come only from each column's YAML `description`. `CREATE OR REPLACE` resets comments to the DDL on every run, so a column without a `description` ends up with no comment and any comment applied by hand afterwards is lost on the next run. Treat `description` as required for every column.
 - `CLUSTER BY AUTO` for automatic liquid clustering
 - Domain and entity_type inferred from table name prefix (`dim_` vs `fact_`)
 - Custom YAML properties merged with standard properties

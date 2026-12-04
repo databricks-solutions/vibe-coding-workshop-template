@@ -118,7 +118,7 @@ Record these values — every later prompt reads them from your state file:
 | `{ka_endpoint_name}` | _filled by P9_ | Returned by F5 Knowledge Assistant skill |
 | `{knowledge_assistant_id}` | _filled by P9_ | Returned by F5 Knowledge Assistant skill |
 | `{genie_space_id}` | _filled by P10_ | Returned by Genie Space skill |
-| `{lakebase_instance}` | _filled by P3_ | Returned by `apps_lakebase/skills/05-appkit-lakebase-wiring` |
+| `{lakebase_project}` | _filled by P3_ | Returned by `apps_lakebase/skills/05-appkit-lakebase-wiring` |
 
 ### Prerequisites check
 
@@ -171,13 +171,13 @@ agent shape you eventually pick — it always comes first.
 
 **Expected:** Plugin registered, `app.yaml` updated, types regenerated.
 
-### Prompt P5 — Wire Lakebase backend (instance, schema, OBO/SP)
+### Prompt P5 — Wire Lakebase backend (project, schema, OBO/SP)
 
-> Provision a Lakebase instance for `{appkit_app_name}`, create the schema,
+> Provision a Lakebase project for `{appkit_app_name}`, create the schema,
 > wire the AppKit plugin to read/write per-user data via OBO with SP
 > fallback. Load `apps_lakebase/skills/05-appkit-lakebase-wiring/SKILL.md`.
 
-**Expected:** `lakebase_instance`, `lakebase_database` captured; CRUD smoke test passes locally and after redeploy.
+**Expected:** `lakebase_project`, `lakebase_database` captured; CRUD smoke test passes locally and after redeploy.
 
 ---
 
@@ -347,8 +347,8 @@ memory.
 > Configure auth for `{agent_name}`. App-level auth = service principal,
 > user-level auth = OBO via `databricks_app.utils.get_user_workspace_client(http_request)`
 > called inside `@invoke`/`@stream` handlers. Declare `user_api_scopes` in
-> `app.yaml` for least privilege (serving-endpoints, dashboards.genie,
-> sql.statement-execution, catalog.connections). Load
+> `app.yaml` for least privilege (model-serving, genie, sql,
+> catalog.connections). Load
 > `tracks/A-custom-agent-apps/04-authentication/SKILL.md`.
 
 **Expected:** OBO scoped client used per-request; SP fallback works locally; `user_api_scopes` declared.

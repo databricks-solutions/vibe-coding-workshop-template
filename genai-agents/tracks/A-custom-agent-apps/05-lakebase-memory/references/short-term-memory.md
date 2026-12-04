@@ -35,14 +35,14 @@ class ShortTermMemory:
     Provides thread ID management for conversation continuity.
     """
     
-    def __init__(self, instance_name: Optional[str] = None):
+    def __init__(self, autoscaling_endpoint: Optional[str] = None):
         """
         Initialize short-term memory.
         
         Args:
-            instance_name: Lakebase instance name. Defaults to settings value.
+            autoscaling_endpoint: Lakebase endpoint path (projects/<p>/branches/<b>/endpoints/<e>). Defaults to settings value.
         """
-        self.instance_name = instance_name or settings.lakebase_instance_name
+        self.autoscaling_endpoint = autoscaling_endpoint or settings.lakebase_endpoint
         self._checkpointer: Optional[CheckpointSaver] = None
     
     def setup(self) -> None:
@@ -53,9 +53,9 @@ class ShortTermMemory:
         Should be called once during initial setup.
         """
         with mlflow.start_span(name="setup_checkpoint_tables", span_type="MEMORY") as span:
-            span.set_inputs({"instance_name": self.instance_name})
+            span.set_inputs({"autoscaling_endpoint": self.autoscaling_endpoint})
             
-            with CheckpointSaver(instance_name=self.instance_name) as saver:
+            with CheckpointSaver(autoscaling_endpoint=self.autoscaling_endpoint) as saver:
                 saver.setup()
             
             span.set_outputs({"status": "success"})
@@ -72,7 +72,7 @@ class ShortTermMemory:
             with memory.get_checkpointer() as checkpointer:
                 graph = workflow.compile(checkpointer=checkpointer)
         """
-        with CheckpointSaver(instance_name=self.instance_name) as checkpointer:
+        with CheckpointSaver(autoscaling_endpoint=self.autoscaling_endpoint) as checkpointer:
             yield checkpointer
     
     @staticmethod
@@ -129,7 +129,7 @@ class ShortTermMemory:
 # Module-level convenience function
 @contextmanager
 def get_checkpoint_saver(
-    instance_name: Optional[str] = None
+    autoscaling_endpoint: Optional[str] = None
 ) -> Generator[BaseCheckpointSaver, None, None]:
     """
     Get a CheckpointSaver for LangGraph state persistence.
@@ -147,7 +147,7 @@ def get_checkpoint_saver(
             
             result = graph.invoke({"messages": messages}, config)
     """
-    memory = ShortTermMemory(instance_name)
+    memory = ShortTermMemory(autoscaling_endpoint)
     with memory.get_checkpointer() as checkpointer:
         yield checkpointer
 ```

@@ -82,7 +82,7 @@ This skill is **source editing + server-side code** (feedback routes, MLflow ass
 | IDE/CLI (as written) | Genie Code substitution |
 |----------------------|--------------------------|
 | `databricks experiments create --name … --profile <PROFILE>` (Step 1) | run via `runDatabricksCli` (**omit `--profile`** — Genie Code injects the workspace + OAuth) |
-| `npm run build` gates | **IDE-only** convenience — no local Node toolchain; the platform builds **server-side** on deploy. Errors surface in `databricks apps logs <name>` |
+| `npm run lint && npm run typecheck && npm run build && npm test` gate (Validation Gate) | **IDE-only** convenience — no local Node toolchain; the platform builds **server-side** on deploy. Errors surface in `databricks apps logs <name>` |
 | local `curl http://localhost:8000/api/feedback …` tests (Step 4) | no local dev server — POST/GET the feedback routes on the **deployed** app via browser or the OAuth-session `requests.Session()` test in `03-appkit-deploy` |
 | `rg -n '(DATABRICKS_TOKEN\|…)' server/` (Step 4) | runs on both — Grep/`rg` over the cloned repo, no client difference |
 | `app.yaml` / `databricks.yml` `MLFLOW_EXPERIMENT_ID` edits (Step 1) | source edits — identical on both clients |
@@ -356,7 +356,7 @@ AppKit.server.extend((app) => {
       } catch (err) {
         console.warn("[Feedback] MLflow API call failed:", err);
         mlflowStatus = "mlflow_error";
-        mlflowError = String(err);
+        mlflowError = err instanceof Error ? err.message : String(err);
       }
     } else if (!traceId) {
       mlflowStatus = "no_trace_id";
@@ -613,6 +613,7 @@ set anywhere is via `config.authenticate(headers)`.
 
 All must pass before declaring the feedback feature complete:
 
+- [ ] `npm run lint && npm run typecheck && npm run build && npm test` passes with zero errors (use the script names in `package.json`; if the test script boots a local server, run it only after the first deploy, for the same reason as `apps validate`)
 - [ ] `POST /api/feedback` saves to `chat."Vote"` table
 - [ ] `GET /api/feedback/:chatId` returns the vote map
 - [ ] Thumbs up/down buttons render on assistant messages (only when `message.id` is set)

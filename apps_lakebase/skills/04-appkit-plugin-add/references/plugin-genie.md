@@ -43,7 +43,7 @@ env:
     description: "Default Genie Space ID"
     value: "<your-genie-space-id>"
 user_api_scopes:
-  - dashboards.genie
+  - genie
 ```
 
 **Finding your Space ID:** Open your Genie space in Databricks, go to the **About** tab, and copy the Space ID.
@@ -54,8 +54,10 @@ The `genie()` plugin executes the Conversation API **on-behalf-of the signed-in 
 
 ```yaml
 user_api_scopes:
-  - dashboards.genie
+  - genie
 ```
+
+> `dashboards.genie` is the deprecated name for this scope. Older apps may still show it; use `genie` in new apps.
 
 - **Symptom when missing:** the deployed chat fails with `Provided OAuth token does not have required scopes: genie` while the rest of the app keeps working. (`x-forwarded-access-token` is only present when `user_api_scopes` is declared.)
 - **Space + data grants:** the app service principal needs `CAN_RUN` on the Genie space for the plugin to reach the Conversation API at all; because queries run as the signed-in user, that user needs `CAN_RUN` on the space and `SELECT` on its data sources (the query honors their own Unity Catalog grants).

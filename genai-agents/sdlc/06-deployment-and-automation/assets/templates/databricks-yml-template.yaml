@@ -48,7 +48,8 @@ resources:
 
       # OBO scopes (if app calls APIs on behalf of users)
       # user_api_scopes:
-      #   - "dashboards.genie"
+      #   - "genie"
+      #   - "model-serving"
       #   - "catalog.catalogs:read"
       #   - "sql"
 
@@ -95,16 +96,17 @@ resources:
           level: "CAN_USE"
 
   # ── Lakebase Resource (if using persistent state) ────────
-  # Lakebase autoscaling instances are not yet expressible as
-  # bundle resources. After `databricks bundle deploy`, attach
-  # Lakebase via REST API or CLI:
+  # Lakebase is Autoscaling-only (Provisioned is retired). Declare the
+  # project with `postgres_projects` and bind it to the app with the
+  # `postgres` app resource (add under the app's `resources:` list):
   #
-  #   databricks apps update <app-name> --add-resources '[
-  #     {"name": "lakebase", "lakebase": {
-  #       "instance_name": "my-instance", "permission": "CAN_USE"}}
-  #   ]'
+  #   - name: "postgres"
+  #     postgres:
+  #       branch: "projects/<project_id>/branches/production"
+  #       database: "projects/<project_id>/branches/production/databases/<db_id>"
+  #       permission: "CAN_CONNECT_AND_CREATE"
   #
-  # See references/lakebase-permissions.md for details.
+  # See references/lakebase-permissions.md §4 for details.
 
 # Deployment targets
 targets:

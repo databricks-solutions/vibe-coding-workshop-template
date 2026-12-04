@@ -329,6 +329,13 @@ These routes power the sidebar and message loading. All use `AppKit.lakebase.que
 
 ```typescript
 AppKit.server.extend((app) => {
+  // Narrow Express query values (same helpers as 05-appkit-lakebase-wiring "Narrowing Express inputs")
+  const str = (v: unknown, d = "") => (typeof v === "string" ? v : d);
+  const int = (v: unknown, d: number) => {
+    const n = typeof v === "string" ? Number.parseInt(v, 10) : NaN;
+    return Number.isFinite(n) ? n : d;
+  };
+
   async function ensureUser(req: import("express").Request) {
     const userId = req.session!.userId;
     const email = req.session!.email;
@@ -342,9 +349,10 @@ AppKit.server.extend((app) => {
   app.get("/api/history", async (req, res) => {
     try {
       const userId = await ensureUser(req);
-      const limit = Math.min(parseInt(req.query.limit as string) || 20, 100);
-      const startingAfter = req.query.starting_after as string | undefined;
-      const endingBefore = req.query.ending_before as string | undefined;
+      // Express types query values as `string | ParsedQs | (string | ParsedQs)[] | undefined`; `int`/`str` narrow them
+      const limit = Math.min(int(req.query.limit, 20), 100);
+      const startingAfter = str(req.query.starting_after) || undefined;
+      const endingBefore = str(req.query.ending_before) || undefined;
 
       let sql: string;
       let params: unknown[];
@@ -621,7 +629,7 @@ AppKit.server.extend((app) => {
       res.end();
     } catch (err) {
       console.error("[Chat] Stream error:", err);
-      res.write(`data: ${JSON.stringify({ type: "error", error: String(err) })}\n\n`);
+      res.write(`data: ${JSON.stringify({ type: "error", error: err instanceof Error ? err.message : String(err) })}\n\n`);
       res.end();
     }
 
@@ -1189,7 +1197,7 @@ databricks apps validate --profile $PROFILE
 All must pass before declaring chat history complete:
 
 - [ ] `CREATE SCHEMA chat` and all four tables created successfully (check deploy logs for `[Chat] Schema initialized`)
-- [ ] `npm run build` passes with zero TypeScript errors
+- [ ] `npm run lint && npm run typecheck && npm run build && npm test` passes with zero errors (use the script names in `package.json`; if the test script boots a local server, run it only after the first deploy, for the same reason as `apps validate`)
 - [ ] `GET /api/history` returns `{ data, hasMore }` (or `204` in ephemeral mode)
 - [ ] `GET /api/history?starting_after=<id>` returns the next page
 - [ ] `GET /api/messages/:chatId` returns message list with `traceId` populated on assistant messages

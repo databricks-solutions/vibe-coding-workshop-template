@@ -84,7 +84,7 @@ Align grants with official tables; typical **minimum** expectations for agents:
 | Unity Catalog table | `SELECT` (plus `USE SCHEMA` / `USE CATALOG` on parents) |
 | Unity Catalog connection | `Use Connection` |
 | Unity Catalog volume | `Can Read` or `Can Read and Write` |
-| Lakebase | `Can Connect and Create` |
+| Lakebase (`postgres` app resource) | `Can Connect and Create` |
 
 For the complete permission matrix (all resource types, grant methods, dependency chains), see: `references/resource-permissions.md`.
 
@@ -172,12 +172,17 @@ command:
   - agent
 
 user_api_scopes:
-  - serving.serving-endpoints      # call LLM + KA endpoints as the user
-  - dashboards.genie                # call Genie spaces as the user
-  - sql.statement-execution         # run SQL with user warehouse permissions
-  - vectorsearch.vector-search-endpoints  # if using Vector Search
+  - model-serving                   # call LLM + KA endpoints as the user
+  - genie                           # call Genie spaces as the user
+  - sql                             # run SQL with user warehouse permissions
+  - vector-search                   # if using Vector Search
   - catalog.connections             # if calling external MCP via UC connection
 ```
+
+Current scope names are `model-serving`, `genie`, `sql` and `vector-search`.
+The older names (`serving.serving-endpoints`, `dashboards.genie`,
+`sql.statement-execution`, `vectorsearch.*`) are deprecated aliases; use the
+current names in new apps.
 
 When a Databricks App declares scopes, the user must consent the first time
 they open the app. Token downscoping is enforced by Databricks — your code
@@ -232,7 +237,6 @@ Example pattern (trim `resources` to what your agent actually uses):
 from mlflow.models.resources import (
     DatabricksServingEndpoint,
     DatabricksVectorSearchIndex,
-    DatabricksLakebase,
 )
 
 mlflow.pyfunc.log_model(
@@ -240,7 +244,9 @@ mlflow.pyfunc.log_model(
     resources=[
         DatabricksServingEndpoint(endpoint_name="my-llm"),
         DatabricksVectorSearchIndex(index_name="prod.docs.index"),
-        DatabricksLakebase(database_instance_name="my-lakebase"),
+        # No Lakebase entry: DatabricksLakebase only takes a (retired) Provisioned
+        # instance name. Lakebase Autoscaling is bound as the `postgres` app resource
+        # on a Databricks App instead.
     ],
 )
 ```

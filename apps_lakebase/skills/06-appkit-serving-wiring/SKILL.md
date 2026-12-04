@@ -72,7 +72,7 @@ Connect a Databricks Model Serving or Agent endpoint to an AppKit app using the 
 
 1. Agent endpoint is deployed on Databricks Model Serving and in `READY` state
 2. The Serving plugin is registered in `server/server.ts` (via `04-appkit-plugin-add`)
-3. Endpoint added as an **app resource** with `CAN_QUERY` permission (via Databricks Apps UI or `app.yaml` resources)
+3. Endpoint added as an **app resource** with `CAN_QUERY` permission (via Databricks Apps UI or `app.yaml` resources), **and** the app declares the `model-serving` user scope (Step 2c) — the resource alone is not enough
 4. `app.yaml` has `DATABRICKS_SERVING_ENDPOINT_NAME` with `valueFrom: serving-endpoint`
 5. `npm run build` passes with the Serving plugin imported
 6. `serving` export is available in your installed AppKit version (see [04-appkit-plugin-add/SKILL.md](../04-appkit-plugin-add/SKILL.md) Step 1b). If `typeof require('@databricks/appkit').serving === "undefined"`, stop here — read [references/custom-proxy-fallback.md](references/custom-proxy-fallback.md) and skip Step 3.
@@ -113,7 +113,7 @@ When multiple approaches are valid, use these defaults. Override only if the use
 | Chat UI pattern | Scrollable message list + input box + streaming indicator | Most agent UIs are conversational |
 | Conversation state | Client-side `useState<Message[]>` array | `useServingStream` is stateless; the app must manage history |
 | Agent response mapping | Show raw text by default | Not all agents return structured data; see [references/agent-response-mapping.md](references/agent-response-mapping.md) for structured patterns |
-| OBO auth | Always (AppKit default) | Per-user `CAN_QUERY` enforcement on the serving endpoint |
+| OBO auth | Always (AppKit default); requires `user_api_scopes: [model-serving]` on the app (Step 2c) | Per-user `CAN_QUERY` enforcement on the serving endpoint; the OBO token only carries serving access when the scope is declared |
 | Timeout | 120000ms (2 minutes) | Agent endpoints may be slow; configurable via `serving({ timeout })` |
 | `npm run dev` before deploy? | No — `npm run build` only | Serving plugin may throw `ConfigurationError` when env vars are not set |
 | Check endpoint schema first? | Yes — verify streaming support | Endpoints without an OpenAPI streaming schema produce `chunk: unknown` |
@@ -137,7 +137,7 @@ Expected output includes `"ready": "READY"`. If the endpoint is not ready, wait 
 ```bash
 databricks serving-endpoints query <endpoint-name> \
   --profile $PROFILE \
-  --input '{"messages": [{"role": "user", "content": "Hello"}]}'
+  --json '{"messages": [{"role": "user", "content": "Hello"}]}'
 ```
 
 If this returns a valid response, the endpoint is accessible and the agent is functional.
@@ -175,7 +175,38 @@ env:
 
 > **Critical — env var name mismatch:** The Databricks Apps platform injects `SERVING_ENDPOINT=<name>` via the resource binding, but the AppKit Serving plugin reads `DATABRICKS_SERVING_ENDPOINT_NAME`. You MUST explicitly declare the env var in `app.yaml` with the name `DATABRICKS_SERVING_ENDPOINT_NAME` and use `valueFrom: serving-endpoint` so the platform maps the resource value to the name the plugin expects.
 
-### 2c. Local Development (.env)
+### 2c. Declare the Model-Serving User Scope
+
+The serving proxy runs **on behalf of the signed-in user (OBO)**, using the forwarded `x-forwarded-access-token`. That token only carries serving access when the app declares the `model-serving` scope. Without it, every request fails with:
+
+```
+Invalid scope, required scopes: model-serving, model-serving-inference
+```
+
+The endpoint itself is fine (Step 1 passes from the CLI); the app's user token just lacks the scope. The `CAN_QUERY` resource from Step 2a does **not** substitute for it.
+
+Declare the scope on the app resource in `databricks.yml`:
+
+```yaml
+resources:
+  apps:
+    ${var.app_name}:
+      user_api_scopes:
+        - model-serving
+```
+
+Or set it on an already-deployed app without redeploying:
+
+```bash
+databricks apps create-update <app-name> --profile $PROFILE \
+  --json '{"update_mask":"user_api_scopes","app":{"user_api_scopes":["model-serving"]}}'
+```
+
+> `serving.serving-endpoints` and `serving.serving-endpoints-data-plane` are deprecated aliases for `model-serving`; use `model-serving` in new apps. Keep any other scopes your app already declares (for example `sql`, `genie`) in the same list — the update replaces the whole list. A full-replacement deploy can also drop scopes, so re-check them after every deploy.
+
+**Gate:** `databricks apps get <app-name> --profile $PROFILE --output json | jq '.user_api_scopes'` includes `model-serving`.
+
+### 2d. Local Development (.env)
 
 For local dev, set the env var directly:
 
@@ -392,7 +423,7 @@ AppKit.server.extend((app) => {
       // Post-process the result here (see Step 7)
       res.json(result);
     } catch (err) {
-      console.warn(`[Serving] /api/ask-agent error: ${err}`);
+      console.warn(`[Serving] /api/ask-agent error: ${err instanceof Error ? err.message : String(err)}`);
       res.status(500).json({ error: "Agent request failed" });
     }
   });
@@ -421,7 +452,7 @@ app.post("/api/ask-agent/stream", async (req, res) => {
     res.write("data: [DONE]\n\n");
     res.end();
   } catch (err) {
-    res.write(`data: ${JSON.stringify({ error: String(err) })}\n\n`);
+    res.write(`data: ${JSON.stringify({ error: err instanceof Error ? err.message : String(err) })}\n\n`);
     res.end();
   }
 });
@@ -499,16 +530,16 @@ Choose based on your agent's output:
 
 ## Step 8: Build Gate
 
-**You MUST run `npm run build` and fix all errors before proceeding to deployment.**
+**You MUST run the quality gate and fix all errors before proceeding to deployment.**
 
 ```bash
 cd apps_lakebase/$APP_NAME
-npm run build
+npm run lint && npm run typecheck && npm run build && npm test   # Must pass with zero errors
 ```
 
-This validates all TypeScript, imports, and bundling without executing the code.
+This validates lint, all TypeScript, imports, and bundling, and runs the smoke test. Use the script names in your scaffold's `package.json`. If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`.
 
-> **Do NOT run `npm run dev` at this step** if you haven't deployed yet. The `serving()` plugin may throw `ConfigurationError` when `DATABRICKS_SERVING_ENDPOINT_NAME` is not set. These env vars are injected by the platform after the serving endpoint resource is bound. Use `npm run build` only for local validation. Runtime testing with `npm run dev` is available after deployment or after configuring `.env` with connection details.
+> **Do NOT run `npm run dev` at this step** if you haven't deployed yet. The `serving()` plugin may throw `ConfigurationError` when `DATABRICKS_SERVING_ENDPOINT_NAME` is not set. These env vars are injected by the platform after the serving endpoint resource is bound. Use the gate above only for local validation. Runtime testing with `npm run dev` is available after deployment or after configuring `.env` with connection details.
 
 ### What to Verify at This Step
 
@@ -584,6 +615,7 @@ Detailed callouts are embedded inline at the relevant step. This table is a comp
 | Custom `server.extend()` routes need `autoStart: false` on `server()` plugin | Same pattern as Lakebase wiring — call `AppKit.server.start()` after extend | 6 |
 | Type generation fails silently when endpoint env var not set | Generated types fall back to `unknown`; endpoint still usable, just untyped | 3 |
 | 403 on invoke/stream endpoints | User lacks `CAN_QUERY` on the serving endpoint; verify app resource binding | 2, 9 |
+| `Invalid scope, required scopes: model-serving, model-serving-inference` on every request | App is missing the `model-serving` user scope; add `user_api_scopes: [model-serving]` (the endpoint is fine) | 2c |
 | `npm run dev` crashes without env vars | Use `npm run build` only before first deploy; after deploy, configure `.env` | 8 |
 | Agent timeout (no response within 120s) | Increase `timeout` in `serving()` config or simplify the prompt | 3 |
 | `400: Model is missing inputs ['input']` when calling agent endpoint | Payload sent `{"messages":[...]}` but agent expects `{"input":[...]}`. The plugin normalizes this; a custom proxy must transform — see [references/custom-proxy-fallback.md](references/custom-proxy-fallback.md) | 3, 6c |
@@ -614,7 +646,7 @@ Detailed callouts are embedded inline at the relevant step. This table is a comp
 |------|------------------|
 | Check live Serving docs | `npx @databricks/appkit docs "serving"` |
 | Check endpoint status | `databricks serving-endpoints get <name> --profile $PROFILE` |
-| Build gate | `npm run build` (must pass with zero errors) |
+| Build gate | `npm run lint && npm run typecheck && npm run build && npm test` (must pass with zero errors) |
 | Test invoke endpoint (after deploy) | `curl -s -X POST "$APP_URL/api/serving/invoke" -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" -d '{"messages":[{"role":"user","content":"Hello"}]}'` |
 | Test with script (after deploy) | `bash apps_lakebase/skills/06-appkit-serving-wiring/scripts/test-serving-endpoint.sh --base-url "$APP_URL"` |
 | Frontend streaming hook | `useServingStream({ messages }, { alias: "agent" })` |

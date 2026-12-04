@@ -9,7 +9,7 @@ license: Apache-2.0
 clients: [ide_cli, genie_code]
 bundle_resource: none
 deploy_verb: none
-deploy_note: "Conversation memory backed by a Lakebase instance (provisioned via the Databricks SDK/CLI, not a DAB resource kind in this workshop) + AsyncDatabricksSession. Same on both clients; on Genie Code run any provisioning CLI through runDatabricksCli (pre-authenticated). See `skills/genie-code-environment`."
+deploy_note: "Conversation memory backed by a Lakebase Autoscaling project (declarable as a `postgres_projects` bundle resource or created with `databricks postgres create-project`; bound to the app via the `postgres` app resource) + AsyncDatabricksSession. Same on both clients; on Genie Code run any provisioning CLI through runDatabricksCli (pre-authenticated). See `skills/genie-code-environment`."
 coverage: full
 metadata:
   last_verified: "2026-06-05"
@@ -38,47 +38,47 @@ Use this skill when implementing stateful agents that need:
 - **Graceful degradation**: Agent works without memory tables
 - **Thread ID resolution**: Priority-based thread_id extraction from request context
 
-## Lakebase Provisioned Patterns
+## Lakebase Autoscaling Patterns
+
+Lakebase is Autoscaling-only (Lakebase Provisioned is retired). If you see `instance_name=`, `database_instance_name=`, `w.database`, `databricks database`, or `/api/2.0/database/*` in old material, migrate to the `postgres` equivalents below.
 
 ### OAuth Token Refresh (Production)
-Tokens expire after 1 hour. Production apps MUST implement token refresh:
+Tokens expire after 1 hour. Credentials are generated against the **endpoint** resource path (`projects/<p>/branches/<b>/endpoints/<e>`); connect to the endpoint host (`status.hosts.host` from `databricks postgres get-endpoint`):
 
 ```python
 from databricks.sdk import WorkspaceClient
-import uuid
 
 w = WorkspaceClient()
-cred = w.database.generate_database_credential(
-    request_id=str(uuid.uuid4()),
-    instance_names=["my-lakebase-instance"]
-)
+endpoint = "projects/my-agent/branches/production/endpoints/primary"
+host = w.postgres.get_endpoint(name=endpoint).status.hosts.host
+cred = w.postgres.generate_database_credential(endpoint=endpoint)
 token = cred.token  # Use as password, expires in 1 hour
 ```
 
-For long-running apps, implement a background refresh loop every 50 minutes.
+CLI equivalent: `databricks postgres generate-database-credential projects/<p>/branches/<b>/endpoints/<e>` (read `.token`).
+
+For long-running apps, implement a background refresh loop every 50 minutes. The memory libraries below generate the credential for you from the endpoint.
+
+### Memory library configuration (Autoscaling)
+`databricks_langchain.CheckpointSaver` / `AsyncCheckpointSaver`, `databricks_langchain.DatabricksStore` / `AsyncDatabricksStore`, and `databricks_openai.agents.AsyncDatabricksSession` accept Lakebase Autoscaling directly. Pass **one** of:
+- `autoscaling_endpoint="projects/<p>/branches/<b>/endpoints/<e>"`, or
+- `project="<p>"` + `branch="<b>"` (or `branch="projects/<p>/branches/<b>"` without `project`).
+
+Do not pass `instance_name` (that is the retired Provisioned mode; the libraries reject it combined with the Autoscaling parameters). The default Postgres database is `databricks_postgres`. Verified against the `databricks-ai-bridge` source (`databricks_ai_bridge/lakebase.py`).
 
 ### Databricks Apps Integration
-Apps use environment variables for Lakebase configuration:
-- `LAKEBASE_INSTANCE_NAME` / `LAKEBASE_DATABASE_NAME` — set automatically by Databricks Apps
-- Use `databricks apps add-resource` CLI to bind Lakebase to an app
+Bind Lakebase to the app with the `postgres` app resource (branch + database) — in `databricks.yml` (`app.resources[].postgres`) or with `databricks apps create-update` (`update_mask: resources`). The platform then injects `PGHOST`, `PGDATABASE`, `PGUSER`, `PGPORT`, `PGSSLMODE`; expose the endpoint path to your code with `LAKEBASE_ENDPOINT` (`valueFrom: postgres` in `app.yaml`). See `apps_lakebase/skills/04-appkit-plugin-add/references/plugin-lakebase.md`.
 
-### MLflow Model Resources
-Declare Lakebase as a model resource for automatic credential provisioning:
-```python
-from mlflow.models.resources import DatabricksLakebase
-resources = [DatabricksLakebase(database_instance_name="my-lakebase-instance")]
-```
+### MLflow Model Resources (Model Serving)
+`mlflow.models.resources.DatabricksLakebase` only accepts `database_instance_name` (a Provisioned instance); MLflow has no Autoscaling Lakebase resource type, so automatic auth passthrough on Model Serving does not cover Lakebase Autoscaling. Deploy Lakebase-backed agents as a Databricks App (the canonical Track A path) and bind the `postgres` app resource instead.
 
 ### SDK Version Requirements
-- `databricks-sdk >= 0.61.0` (0.81.0+ recommended for full API support)
+- `databricks-sdk >= 0.81.0` (for the `w.postgres` module)
 - `psycopg >= 3.0` (supports `hostaddr` for DNS workaround)
 - `SQLAlchemy 2.x` with `postgresql+psycopg` driver
 
 ### Capacity Sizing
-Lakebase Provisioned uses compute unit sizing: `CU_1`, `CU_2`, `CU_4`, `CU_8`.
-
-### Autoscaling vs provisioned Lakebase
-Autoscaling Postgres for Lakebase is not yet declarable in `databricks.yml`. After `bundle run` (or equivalent deploy), add or adjust autoscaling capacity via the Databricks API or UI if your workload needs it; provisioned CU sizing remains the primary bundle-declared path today.
+Lakebase Autoscaling endpoints scale in compute units (CU, ~2 GB RAM each) between a min and max. Declare the project in `databricks.yml` with `postgres_projects` and set `default_endpoint_settings.autoscaling_limit_min_cu` / `autoscaling_limit_max_cu` (see `plugin-lakebase.md` Phase 1), or adjust an existing endpoint with `databricks postgres update-endpoint`.
 
 ## Two-Layer Memory Architecture
 
@@ -112,19 +112,17 @@ from agents.memory import LongTermMemory
 from mlflow.genai import agent_server
 from databricks_app.utils import get_user_workspace_client
 
-LAKEBASE_INSTANCE = os.environ["LAKEBASE_INSTANCE_NAME"]
-LAKEBASE_DB = os.environ["LAKEBASE_DATABASE_NAME"]
+LAKEBASE_ENDPOINT = os.environ["LAKEBASE_ENDPOINT"]  # projects/<p>/branches/<b>/endpoints/<e> (valueFrom: postgres)
 
 def make_short_term(user_token: str) -> AsyncDatabricksSession:
     return AsyncDatabricksSession(
-        instance_name=LAKEBASE_INSTANCE,
-        database_name=LAKEBASE_DB,
+        autoscaling_endpoint=LAKEBASE_ENDPOINT,
         oauth_token=user_token,            # OBO-scoped
     )
 
 def make_long_term(user_token: str) -> LongTermMemory:
     return LongTermMemory(
-        instance_name=LAKEBASE_INSTANCE,
+        autoscaling_endpoint=LAKEBASE_ENDPOINT,
         embedding_endpoint="databricks-gte-large-en",
         embedding_dims=1024,
         oauth_token=user_token,
@@ -168,7 +166,7 @@ async def handle_invoke(request: dict, http_request) -> dict:
    subsequent turns onto the same thread.
 3. **Long-term memory is _retrieved_ before the LLM call** (injected into
    `instructions`) and **_written_ after the LLM call** (extracted facts).
-4. **Both layers share the same Lakebase instance** but different tables
+4. **Both layers share the same Lakebase endpoint** but different tables
    (`sessions` / `session_items` for short, `store` / `store_vectors` for
    long).
 
@@ -197,8 +195,7 @@ template for the full streaming variant.
 from agents_sdk_databricks.memory import AsyncDatabricksSession
 
 session = AsyncDatabricksSession(
-    instance_name="my_lakebase",
-    database_name="my_database",
+    autoscaling_endpoint="projects/my-agent/branches/production/endpoints/primary",
 )
 
 # Setup tables (run once)
@@ -228,7 +225,7 @@ from agents.memory import LongTermMemory
 
 # Initialize
 memory = LongTermMemory(
-    instance_name="my_lakebase",
+    autoscaling_endpoint="projects/my-agent/branches/production/endpoints/primary",
     embedding_endpoint="databricks-gte-large-en",
     embedding_dims=1024
 )
@@ -260,8 +257,7 @@ from databricks_openai import AsyncDatabricksSession
 # - Before each run: retrieves prior history, prepends to input
 # - After each run: stores new items (messages, tool calls, responses)
 session = AsyncDatabricksSession(
-    instance_name="my-lakebase-instance",
-    database_name="my-database",
+    autoscaling_endpoint="projects/my-agent/branches/production/endpoints/primary",
 )
 
 # Use with OpenAI Agents SDK Runner
@@ -287,7 +283,7 @@ table names depend on your framework:
 | **Long-term** (`DatabricksStore`) | `store`, `store_vectors`, `store_migrations`, `vector_migrations` |
 
 Align SP grants (see below) and monitoring with whatever tables your framework
-creates. To inspect checkpoint data, connect to the Lakebase instance with
+creates. To inspect checkpoint data, connect to the Lakebase endpoint with
 `psql` or any Postgres client and query these tables directly.
 
 ## Lakebase SP Permissions for Deployed Apps
@@ -383,7 +379,7 @@ memories = store.search_memories(user_id, query)
 ## Validation Checklist
 
 Before deploying agent with memory:
-- [ ] Lakebase instance name configured in settings
+- [ ] Lakebase endpoint path (`projects/<p>/branches/<b>/endpoints/<e>`) configured in settings
 - [ ] Setup script run once (creates tables)
 - [ ] Short-term memory uses `CheckpointSaver` with context manager
 - [ ] Long-term memory uses `DatabricksStore` with embeddings

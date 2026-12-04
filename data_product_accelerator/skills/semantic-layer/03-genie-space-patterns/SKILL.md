@@ -226,6 +226,8 @@ SELECT * FROM get_customer_segments(...) GROUP BY segment  -- ❌ Unnecessary GR
 SELECT * FROM get_customer_segments('2020-01-01', '2024-12-31')  -- ✅ Direct call with params
 ```
 
+**Use STRING for date parameters, not DATE.** Genie Spaces do not support DATE type parameters. Declare the parameter as STRING, document the format (for example `YYYY-MM-DD`) in its comment, and CAST inside the function. A TVF with a DATE parameter deploys without error and fails only when a question uses it: `BAD_REQUEST: Invalid certified answer function '...': The following certified answer argument type is not supported: date ... INVALID_CERTIFIED_ANSWER_FUNCTION_EXCEPTION`. See [TVF skill, Issue 1](../02-databricks-table-valued-functions/SKILL.md) for the full pattern.
+
 ### 9. 🔴 MANDATORY: Serverless SQL Warehouse Only
 
 **ALWAYS assign a Serverless SQL Warehouse to Genie Spaces. NEVER use Classic or Pro warehouses.**
@@ -243,6 +245,8 @@ Serverless provides auto-scaling, instant startup, and cost-efficient idle timed
 **🔴 MANDATORY:** Before adding ANY table as a trusted asset, verify it has:
 - `COMMENT ON TABLE` with a business-friendly description
 - `COMMENT ON COLUMN` for every column, including dimension values and business context
+
+Declare these comments where the table is built (the Gold design YAML `description`, the Silver `@dlt.table(schema=...)`). A rebuild with `CREATE OR REPLACE` or a pipeline update drops comments added by hand. Metric views on YAML spec v0.1 are excepted: their columns cannot carry comments (`version: "1.1"` can), so rely on the view-level comment.
 
 See [Table Documentation Skill](../../gold/design-workers/06-table-documentation/SKILL.md) for comment standards.
 
@@ -289,6 +293,8 @@ See [Benchmark Intake Workflow](references/benchmark-intake-workflow.md) for the
 ### 13. Validate Programmatically via Conversation API
 
 **After deployment, test benchmark questions programmatically using the Conversation API -- not just the UI.**
+
+Asking the space at least one question is a required post-deploy step: a deployed space is not necessarily a working space, because TVF errors (for example a DATE parameter) surface only at question time.
 
 ```python
 # ✅ Programmatic validation (reproducible, automated)
@@ -626,7 +632,7 @@ Complete guide for organizing and documenting data assets:
 Production-grade Genie Space export JSON (pretty-printed) showing the complete `GenieSpaceExport` schema:
 - Full `serialized_space` structure with parsed objects (not nested string)
 - All sections: `config.sample_questions`, `data_sources` (tables, metric_views), `instructions` (text, sql_functions, join_specs, sql_snippets), `benchmarks`
-- Column configs with `get_example_values` and `build_value_dictionary` patterns
+- Column configs with `enable_format_assistance` and `enable_entity_matching` patterns (version 2 field names)
 - Join specs with relationship type annotations (`--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--`)
 - **SQL Expressions** (`sql_snippets`) with sample measures, filters, and dimensions including synonyms and instructions
 - Benchmark questions with complete SQL answers using `MEASURE()` syntax

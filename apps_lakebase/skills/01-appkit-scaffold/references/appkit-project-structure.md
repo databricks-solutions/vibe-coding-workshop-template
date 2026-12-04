@@ -51,7 +51,10 @@ my-app/
     "build:server": "tsdown --out-dir build server/server.ts",
     "build:client": "tsc -b && vite build --config client/vite.config.ts",
     "start": "node build/index.mjs",
-    "typegen": "appkit typegen"
+    "typegen": "appkit typegen",
+    "lint": "oxlint",
+    "typecheck": "tsc -b",
+    "test": "vitest run"
   }
 }
 ```
@@ -83,9 +86,12 @@ The dev server starts on `http://localhost:8000` with:
 ### 3. Build and Validate
 
 ```bash
-npm run build
-databricks apps validate
+npm run lint && npm run typecheck && npm run build && npm test
 ```
+
+`databricks apps validate` is optional. `databricks apps validate` boots the AppKit server locally; for Lakebase-backed apps that can create the app schema under YOUR identity instead of the app's service principal (deploy-first rule), so only run it after the first deploy.
+
+Use the script names in your scaffold's `package.json`. If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`.
 
 ### 4. Deploy
 

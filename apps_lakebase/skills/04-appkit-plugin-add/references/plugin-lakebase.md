@@ -34,7 +34,7 @@ await createApp({
 
 ### 3. Declare Bundle Resources in `databricks.yml`
 
-This is a **two-phase process** because the default database ID is auto-generated and must be retrieved after the project is created.
+This is a **two-phase process** because the database resource ID only exists after the project is created and must be read back from the platform.
 
 #### Pre-Check: Does the Lakebase project already exist?
 
@@ -76,11 +76,11 @@ Requires Databricks CLI v0.287.0+. Reference: [DABs postgres_project docs](https
 
 #### Phase 2: Bind the app resource (after project exists)
 
-After the first deploy creates the project, retrieve the auto-generated database ID and add the `app.resources.postgres` binding to `databricks.yml`. **Keep `postgres_projects` in the file** — Terraform state tracks it from Phase 1:
+After the first deploy creates the project, retrieve the database resource ID and add the `app.resources.postgres` binding to `databricks.yml`. **Keep `postgres_projects` in the file** — Terraform state tracks it from Phase 1:
 
 ```bash
 DB_ID=$(databricks postgres list-databases projects/$APP_NAME/branches/production \
-  --profile $PROFILE --output json | jq -r '.[0].name')
+  --profile $PROFILE --output json | jq -r '.[0].name | split("/") | last')
 echo "Database ID: $DB_ID"
 ```
 
@@ -100,7 +100,7 @@ resources:
             permission: "CAN_CONNECT_AND_CREATE"
 ```
 
-Replace `<DB_ID>` with the platform-generated ID from the command above (e.g., `db-jzmj-xj802bpntj`). This is NOT the logical name `databricks_postgres` — it is the resource path ID.
+Replace `<DB_ID>` with the database resource ID returned by `databricks postgres list-databases projects/<p>/branches/<b>` (the last path segment of its `name`). It may be a name like `databricks-postgres` or a generated `db-…` id — read it back, don't guess. It is not the same value as `PGDATABASE`, which is the Postgres database name (`databricks_postgres`, from the database's `status.postgres_database`).
 
 Redeploy after adding the binding:
 
@@ -114,7 +114,7 @@ databricks apps deploy --profile $PROFILE
 
 ### `app.resources.postgres` Schema Reference (Lakebase Autoscaling)
 
-The public DAB docs document `app.resources.database` (Lakebase Provisioned) but not `app.resources.postgres` (Lakebase Autoscaling). The correct schema:
+The `app.resources.postgres` schema:
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -123,16 +123,16 @@ The public DAB docs document `app.resources.database` (Lakebase Provisioned) but
 | `postgres.database` | string | Full database path: `projects/{project_id}/branches/{branch_id}/databases/{db_id}` |
 | `postgres.permission` | string | `CAN_CONNECT_AND_CREATE` (lets SP create schemas/tables) |
 
-The `database` field requires the **platform-generated database ID** (e.g., `db-jzmj-xj802bpntj`), not the logical name `databricks_postgres`. Retrieve it via:
+The `database` field takes the **database resource ID** returned by `databricks postgres list-databases projects/<p>/branches/<b>` (the last path segment of its `name`). It may be a name like `databricks-postgres` or a generated `db-…` id — read it back, don't guess. Keep it distinct from `PGDATABASE`, which is the Postgres database name (`databricks_postgres`). Retrieve the ID via:
 
 ```bash
 databricks postgres list-databases projects/$APP_NAME/branches/production \
-  --profile $PROFILE --output json | jq -r '.[0].name'
+  --profile $PROFILE --output json | jq -r '.[0].name | split("/") | last'
 ```
 
-> **Do NOT use the old `postgres:` resource format** at the top level (with `branch:` / `database:` / `permission:` fields as a top-level bundle resource). That format is for Lakebase Provisioned only and will be rejected by the bundle deployer for Autoscaling projects. The `postgres:` block shown above is nested under `app.resources` — a different context.
+> **The `postgres:` block belongs under `app.resources` only.** Do not declare a top-level bundle resource with `branch:` / `database:` / `permission:` fields. The top-level Lakebase resource is `postgres_projects` (plus `postgres_branches` / `postgres_endpoints` for non-default branches).
 
-> **Provisioned is being retired.** Databricks is migrating Lakebase Provisioned to Autoscaling through 2026 (no customer action required), so new projects are Autoscaling-only. Treat the legacy `database` resource key / `w.database` SDK / `databricks database` CLI as historical — use the Autoscaling `postgres` model everywhere.
+> **Lakebase Provisioned is retired; Lakebase is Autoscaling-only.** If you see `database_instance`, the app resource key `database`, `w.database`, or `databricks database` in old material, migrate to the `postgres` equivalents (`postgres_projects`, app resource `postgres`, `w.postgres`, `databricks postgres`).
 
 > **SNAPSHOT-path counterpart (Genie Code / `w.apps.deploy(mode=SNAPSHOT)`).** The `app.resources.postgres` block above is applied by `bundle deploy`. On the SDK SNAPSHOT app-deploy path a `databricks.yml` app-`resources` block is **inert** — SNAPSHOT copies source, it does not apply the Terraform spine. Bind the same resource over REST/SDK **before** the plugin-bearing deploy instead (an unbound app carrying `valueFrom: postgres` boots `CRASHED`):
 >
@@ -144,7 +144,7 @@ databricks postgres list-databases projects/$APP_NAME/branches/production \
 >   "permission":"CAN_CONNECT_AND_CREATE"}}]}
 > ```
 >
-> or the SDK equivalent `w.apps.update(app_name, App(resources=[AppResource(name="postgres", postgres=AppResourcePostgres(branch=..., database=..., permission=AppResourcePostgresPostgresPermission.CAN_CONNECT_AND_CREATE))]))` — field names verified against databricks-sdk `service.apps` (`AppResourcePostgres` = `{branch, database, permission}`, wrapped as `AppResource{name, postgres}`; the only permission enum is `CAN_CONNECT_AND_CREATE`). Read `{db_id}` back from `databricks postgres list-databases … --output json` (`.name`) — never hand-construct it. For a **read-only** app over synced/pre-existing tables the DB-level resource permission still uses `CAN_CONNECT_AND_CREATE` (the only enum); scope the actual reads with SELECT-only schema grants.
+> or the SDK equivalent `w.apps.update(app_name, App(resources=[AppResource(name="postgres", postgres=AppResourcePostgres(branch=..., database=..., permission=AppResourcePostgresPostgresPermission.CAN_CONNECT_AND_CREATE))]))` — field names verified against databricks-sdk `service.apps` (`AppResourcePostgres` = `{branch, database, permission}`, wrapped as `AppResource{name, postgres}`; the only permission enum is `CAN_CONNECT_AND_CREATE`). Read `{db_id}` back from `databricks postgres list-databases … --output json` (last path segment of `.name`) — never hand-construct it. For a **read-only** app over synced/pre-existing tables the DB-level resource permission still uses `CAN_CONNECT_AND_CREATE` (the only enum); scope the actual reads with SELECT-only schema grants.
 
 ### 4. Configure Environment Variables
 
@@ -331,6 +331,44 @@ export PGPASSWORD=$(echo "$CREDS" | jq -r '.token')
 ```
 
 **Tip:** [Postgres password authentication](https://docs.databricks.com/aws/en/oltp/projects/authentication#overview) is a simpler alternative that avoids OAuth complexity for ad-hoc access. Set up a password in the Branch Overview page of the Lakebase UI.
+
+## Registering the Lakebase Database in Unity Catalog (Optional)
+
+To browse or query Lakebase tables from Unity Catalog (Catalog Explorer, SQL on serverless compute), register the Postgres database as a UC catalog. On Lakebase Autoscaling this is done with `databricks postgres create-catalog`:
+
+```bash
+databricks postgres create-catalog <catalog_id> \
+  --json '{"spec":{"postgres_database":"databricks_postgres","branch":"projects/<project_id>/branches/production"}}' \
+  --profile $PROFILE
+```
+
+- `<catalog_id>` becomes the catalog name in Unity Catalog (resource name `catalogs/<catalog_id>`).
+- `postgres_database` is the Postgres database **name** (`status.postgres_database`, e.g. `databricks_postgres`) — not the database resource ID used in `app.resources.postgres`.
+- `branch` is the full branch path.
+
+Verify, and remove when no longer needed (removal drops only the UC catalog; the Postgres database and its tables stay in the branch):
+
+```bash
+databricks postgres get-catalog catalogs/<catalog_id> --profile $PROFILE      # returns the catalog with status.postgres_database and status.branch
+databricks postgres delete-catalog catalogs/<catalog_id> --profile $PROFILE
+```
+
+**Bundle alternative [Beta]:** declare a `postgres_catalogs` resource in `databricks.yml` with `catalog_id`, `postgres_database`, and `branch`:
+
+```yaml
+resources:
+  postgres_catalogs:
+    my_db_catalog:
+      catalog_id: <catalog_id>
+      postgres_database: databricks_postgres
+      branch: "projects/<project_id>/branches/production"
+```
+
+Notes:
+- The registered catalog is **read-only**; writes still go through Postgres (the AppKit plugin).
+- The caller needs **`CREATE CATALOG` on the metastore**. Without it the request fails with `Principal '<name>' does not have CREATE CATALOG on Metastore '<metastore>'` — ask a metastore admin for the grant.
+- Query the catalog from **serverless compute only**.
+- Reference: [Register a Lakebase database in Unity Catalog](https://docs.databricks.com/aws/en/oltp/projects/register-uc)
 
 ## Combining with Other Plugins
 

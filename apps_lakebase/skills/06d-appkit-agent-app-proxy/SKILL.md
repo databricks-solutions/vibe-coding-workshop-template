@@ -116,6 +116,8 @@ Databricks Apps canonical user headers, set by the Apps platform on every reques
 - `x-forwarded-user` — the user's stable identifier (workspace user id).
 - `x-forwarded-access-token` — the downscoped OBO token for user-scoped Databricks API calls (only present when the App declares `user_api_scopes`).
 
+**Declaring `user_api_scopes`.** The app-to-app hop uses the AppKit service-principal token, and the end user is passed only as `x-app-user-email`. `user_api_scopes` therefore matters only if this AppKit app itself uses `x-forwarded-access-token` for its own OBO calls. If it does, declare the scopes it needs; see [06-appkit-serving-wiring Step 2c](../06-appkit-serving-wiring/SKILL.md) for the declaration syntax.
+
 `x-forwarded-user-info` is **not** a canonical Databricks Apps header and must not be used. Earlier internal code paths assumed it existed; it does not. Always read the four canonical headers above.
 
 ### Outbound header (AppKit App → Agent App)
@@ -193,7 +195,7 @@ See [`references/dual-format-streaming.md`](references/dual-format-streaming.md)
 1. Agent App is deployed and in `RUNNING` state:
 
    ```bash
-   databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json | jq -r '.status.state'
+   databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json | jq -r '.app_status.state'
    ```
 
    Expect `RUNNING`. If not, complete [Track A Prompt 17](../../../example/skyloyalty/WALKTHROUGH.md#prompt-17---deploy-agent) before continuing.
@@ -544,7 +546,7 @@ export function useAgentChat() {
         }
       }
     } catch (err) {
-      setError(String(err));
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setStreaming(false);
     }
@@ -568,10 +570,10 @@ export function useAgentChat() {
 
 ```bash
 cd apps_lakebase/$APP_NAME
-npm run build
+npm run lint && npm run typecheck && npm run build && npm test   # Must pass with zero errors
 ```
 
-Must pass with zero TypeScript errors before deploy. Do **not** run `npm run dev` yet unless `.env` has `AGENT_APP_URL` set.
+Must pass with zero lint, TypeScript, and test errors before deploy. Use the script names in your scaffold's `package.json`. If your scaffold's test script boots a local server (e.g. Playwright with a `webServer`), run it only after the first deploy, for the same reason as `apps validate`. Do **not** run `npm run dev` yet unless `.env` has `AGENT_APP_URL` set.
 
 ---
 
@@ -685,11 +687,11 @@ If you started on a Model Serving endpoint and are moving the agent to a Databri
 
 | Task | Command / Pattern |
 |------|------------------|
-| Check Agent App status | `databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json \| jq -r '.status.state'` |
+| Check Agent App status | `databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json \| jq -r '.app_status.state'` |
 | Check Agent App URL | `databricks apps get "$AGENT_APP_NAME" --profile "$PROFILE" --output json \| jq -r '.url'` |
 | Smoke test Agent App | `curl -X POST "${AGENT_URL%/}/invocations" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"Hello"}]}'` |
 | Validate bundle | `databricks bundle validate --profile "$PROFILE"` |
-| Build gate | `npm run build` |
+| Build gate | `npm run lint && npm run typecheck && npm run build && npm test` |
 | E2E test (4 probes) | `EXPECTED_USER_EMAIL=... MLFLOW_TRACING_SQL_WAREHOUSE_ID=... MLFLOW_TRACING_TABLE=<catalog>.<schema>.<prefix> bash apps_lakebase/skills/06d-appkit-agent-app-proxy/scripts/test-agent-app-proxy.sh --appkit-app $APPKIT_APP_NAME --agent-app $AGENT_APP_NAME --profile $PROFILE --expected-email $EXPECTED_USER_EMAIL` |
 | AppKit docs (live) | `npx @databricks/appkit docs "server"` |
 

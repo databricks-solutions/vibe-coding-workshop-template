@@ -136,7 +136,7 @@ AppKit.server.extend((app) => {
       const text = await upstream.text();
       res.status(upstream.status).type(upstream.headers.get("content-type") ?? "application/json").send(text);
     } catch (err) {
-      console.warn(`[serving proxy] invoke error: ${err}`);
+      console.warn(`[serving proxy] invoke error: ${err instanceof Error ? err.message : String(err)}`);
       res.status(500).json({ error: "Serving invoke failed" });
     }
   });
@@ -171,8 +171,8 @@ AppKit.server.extend((app) => {
       }
       res.end();
     } catch (err) {
-      console.warn(`[serving proxy] stream error: ${err}`);
-      res.write(`data: ${JSON.stringify({ error: String(err) })}\n\n`);
+      console.warn(`[serving proxy] stream error: ${err instanceof Error ? err.message : String(err)}`);
+      res.write(`data: ${JSON.stringify({ error: err instanceof Error ? err.message : String(err) })}\n\n`);
       res.end();
     }
   });

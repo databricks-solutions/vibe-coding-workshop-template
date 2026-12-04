@@ -185,7 +185,7 @@ So **Playground and SDK/PAT calls ARE an OBO path** — they run Genie as the ca
 |---|---|---|
 | `PERMISSION_DENIED: No access to table X` on the OBO gate (no UUID) | YOUR own UC grants are missing on the space's tables (the query runs as you), OR `serialized_space` was wiped | Run Step 5a probes first. If the space is healthy, grant yourself `SELECT`/`EXECUTE` on the gold schema. |
 | `PERMISSION_DENIED` only for a pure M2M caller (app SP token) | System SP lacks UC grants (best-effort Step 3 didn't take) | Prefer forwarding OBO from the app. If M2M is required, re-run Step 3 for all discovered SPs; accept it is unverifiable. |
-| `403 Forbidden` from the MCP endpoint despite OBO wiring | Wrong scope — `dashboards.genie` is the Conversation API; the Managed MCP path needs `mcp.genie` | Set `UserAuthPolicy(api_scopes=["mcp.genie","sql"])` and redeploy. |
+| `403 Forbidden` from the MCP endpoint despite OBO wiring | Wrong scope — the Conversation API scope (`genie` in Apps `user_api_scopes`; `dashboards.genie` in older material) does not apply; the Managed MCP path needs `mcp.genie` | Set `UserAuthPolicy(api_scopes=["mcp.genie","sql"])` and redeploy. |
 | `SHOW GRANTS \`<uuid>\`` returns empty after a `SUCCEEDED` grant | System SPs are invisible to SCIM | Expected — `SHOW GRANTS` is not a valid system-SP check. Verify via the OBO query (Step 4) instead. |
 | `200 OK` from `PATCH /permissions/...` but ACL listing shows no entry | You tried to grant a system SP via workspace Permissions API | Expected silent drop. Use UC `GRANT … TO \`<uuid>\`` or `users`-group inheritance. |
 | `GRANT ... MANAGE required` when running Step 3 | Caller lacks `MANAGE` on the securable | Ask the catalog/schema owner to run it. |

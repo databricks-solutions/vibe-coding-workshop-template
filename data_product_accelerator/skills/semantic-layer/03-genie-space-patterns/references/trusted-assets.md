@@ -263,32 +263,28 @@ WHERE property_type = 'Apartment';
 
 | Flag | Purpose | Apply To |
 |---|---|---|
-| `get_example_values` | Genie samples real values for LLM context | All filterable dimension columns |
-| `build_value_dictionary` | Low-cardinality lookup for exact matching | Text columns with < ~100 distinct values |
-| `enable_format_assistance` | Genie assists with value formatting | All dimensions (dates, text, IDs, flags) |
-| `enable_entity_matching` | Fuzzy entity name matching | Text/categorical columns users filter by |
+| `enable_format_assistance` | Genie samples real values and assists with value formatting (replaces v1 `get_example_values`) | All filterable dimension columns (dates, text, IDs, flags) |
+| `enable_entity_matching` | Value dictionary and entity name matching (replaces v1 `build_value_dictionary`) | Text/categorical columns users filter by, ideally < ~100 distinct values |
 | `synonyms` | User-friendly alternative names | All columns users might reference by alternate names |
 | `description` | Column semantics for Genie | All columns (supplements UC COMMENT) |
 
 ### Pattern by Column Type
 
-| Column Type | Example | format_assistance | entity_matching | example_values | value_dictionary |
-|---|---|---|---|---|---|
-| Date/timestamp | `full_date` | ✅ | ❌ | ✅ | ❌ |
-| Numeric ID | `location_number` | ✅ | ❌ | ✅ | ❌ |
-| Text name (person/place) | `zone_combination` | ✅ | ✅ | ✅ | ✅ |
-| Categorical flag | `is_same_store` | ✅ | ✅ | ✅ | ✅ |
-| Code (zone_code) | `zone_code` | ✅ | ❌ | ✅ | ❌ |
-| Numeric measure | `total_sales_usd` | ❌ | ❌ | ❌ | ❌ |
-| Percentage | `apsd_pct_chg` | ❌ | ❌ | ❌ | ❌ |
+| Column Type | Example | format_assistance | entity_matching |
+|---|---|---|---|
+| Date/timestamp | `full_date` | ✅ | ❌ |
+| Numeric ID | `location_number` | ✅ | ❌ |
+| Text name (person/place) | `zone_combination` | ✅ | ✅ |
+| Categorical flag | `is_same_store` | ✅ | ✅ |
+| Code (zone_code) | `zone_code` | ✅ | ❌ |
+| Numeric measure | `total_sales_usd` | ❌ | ❌ |
+| Percentage | `apsd_pct_chg` | ❌ | ❌ |
 
 ### Example column_config Entry
 
 ```json
 {
   "column_name": "zone_combination",
-  "get_example_values": true,
-  "build_value_dictionary": true,
   "enable_format_assistance": true,
   "enable_entity_matching": true,
   "synonyms": ["zone", "franchise zone", "zone combo"],
@@ -304,8 +300,7 @@ For spaces with many columns (50+), maintain column_configs in a **Python enrich
 # enrich_column_configs.py — canonical source of truth
 TABLE_COLUMNS = {
     "dim_location": [
-        {"column_name": "zone_combination", "get_example_values": True,
-         "build_value_dictionary": True, "enable_format_assistance": True,
+        {"column_name": "zone_combination", "enable_format_assistance": True,
          "enable_entity_matching": True,
          "synonyms": ["zone", "franchise zone"],
          "description": ["Combined zone code and name for reporting"]},
@@ -529,7 +524,7 @@ Before adding assets to Genie Space:
 - [ ] No duplicate or redundant assets
 - [ ] ONLY Gold layer assets included (no Silver/Bronze)
 - [ ] Every table has TABLE COMMENT (verified via information_schema)
-- [ ] Every column has COLUMN COMMENT (zero NULLs)
+- [ ] Every column has COLUMN COMMENT (zero NULLs; v0.1 metric view columns excepted — the spec cannot carry them)
 - [ ] All column names are descriptive (no abbreviations)
 - [ ] Column configs include `enable_format_assistance` / `enable_entity_matching` flags
 - [ ] Synonyms in column_configs or metric view YAML (not in UC COMMENTs)

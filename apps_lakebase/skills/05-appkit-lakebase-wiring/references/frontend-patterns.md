@@ -6,34 +6,72 @@ Reusable React hooks, components, and data-handling patterns for AppKit + Lakeba
 
 ## `useLakebaseData` Hook
 
-Create a reusable hook to avoid duplicating `useState`/`useEffect`/`fetch` boilerplate. The hook accepts `string | null` — pass `null` to skip the fetch (useful when route params haven't resolved yet):
+Create a reusable hook to avoid duplicating `useState`/`useEffect`/`fetch` boilerplate. The hook accepts `string | null` — pass `null` to skip the fetch (useful when route params haven't resolved yet).
+
+This version passes the scaffold's ESLint rules (`recommendedTypeChecked` + the React Compiler hooks rules): it never calls `setState` synchronously in the effect body (`react-hooks/set-state-in-effect`), so `"loading"` is **derived** from "no result for this endpoint yet" rather than stored. It also types the JSON as `unknown` and checks its shape (no `any` flowing into `setState`), checks `res.ok`, and aborts/ignores stale responses when `endpoint` changes:
 
 ```tsx
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
-function useLakebaseData<T>(endpoint: string | null) {
-  const [data, setData] = useState<T[]>([]);
-  const [source, setSource] = useState<"live" | "mock" | "loading">("loading");
-  const [error, setError] = useState<string | null>(null);
+type Source = "live" | "mock";
+
+interface Result<T> {
+  endpoint: string;
+  data: T[];
+  source: Source;
+  error: string | null;
+}
+
+function parsePayload(json: unknown): { data?: unknown[]; source?: Source } {
+  if (typeof json !== "object" || json === null) {
+    throw new Error("Unexpected response shape (expected a JSON object)");
+  }
+  return json as { data?: unknown[]; source?: Source };
+}
+
+export function useLakebaseData<T>(endpoint: string | null) {
+  // setState only runs inside async callbacks; "loading" is derived, not stored.
+  const [result, setResult] = useState<Result<T> | null>(null);
 
   useEffect(() => {
     if (!endpoint) return;
-    setSource("loading");
-    fetch(endpoint)
-      .then((res) => res.json())
-      .then((json) => {
-        setData(json.data ?? []);
-        setSource(json.source ?? "mock");
+    const controller = new AbortController();
+
+    fetch(endpoint, { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`${endpoint} returned HTTP ${res.status}`);
+        const body = parsePayload(await res.json());
+        setResult({
+          endpoint,
+          data: (Array.isArray(body.data) ? body.data : []) as T[],
+          source: body.source === "live" ? "live" : "mock",
+          error: null,
+        });
       })
-      .catch((err) => {
-        setError(String(err));
-        setSource("mock");
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return; // stale request — ignore
+        setResult({
+          endpoint,
+          data: [],
+          source: "mock",
+          error: err instanceof Error ? err.message : String(err),
+        });
       });
+
+    return () => controller.abort();
   }, [endpoint]);
 
-  return { data, source, error };
+  // Ignore a result that belongs to a previous endpoint.
+  const current = endpoint && result?.endpoint === endpoint ? result : null;
+  return {
+    data: current?.data ?? [],
+    source: current?.source ?? ("loading" as const),
+    error: current?.error ?? null,
+  };
 }
 ```
+
+The return shape is `{ data, source, error }` with `source: "live" | "mock" | "loading"`, so `ConnectionStatus` below works unchanged.
 
 **List page usage:**
 

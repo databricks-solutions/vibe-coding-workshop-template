@@ -161,7 +161,6 @@ from mlflow.models.resources import (
     DatabricksGenieSpace,
     DatabricksSQLWarehouse,
     DatabricksServingEndpoint,
-    DatabricksLakebase,
 )
 
 def get_mlflow_resources():
@@ -180,8 +179,9 @@ def get_mlflow_resources():
     # LLM endpoint
     resources.append(DatabricksServingEndpoint(endpoint_name=LLM_ENDPOINT))
     
-    # Memory storage (if using Lakebase)
-    resources.append(DatabricksLakebase(database_instance_name=LAKEBASE_INSTANCE))
+    # Memory storage (Lakebase): no Model Serving passthrough resource for Lakebase Autoscaling
+    # (DatabricksLakebase only takes a retired Provisioned instance name).
+    # Run Lakebase-backed agents as a Databricks App with the `postgres` app resource.
     
     # ================================================================
     # CRITICAL: Add ALL Genie Spaces
@@ -231,8 +231,10 @@ def get_auth_policy():
         "dashboards.genie",           # Genie Space access
         "sql.warehouses",             # SQL Warehouse access
         "sql.statement-execution",    # Execute SQL statements
-        "serving.serving-endpoints",  # LLM endpoint calls
+        "model-serving",              # LLM endpoint calls
     ])
+    # Databricks Apps `user_api_scopes` use the short names (`genie`, `sql`); for
+    # Model Serving `UserAuthPolicy` only `model-serving` has been re-verified.
     
     return AuthPolicy(
         system_auth_policy=system_policy,
@@ -282,7 +284,7 @@ mlflow.pyfunc.log_model(
 | Genie Space | `DatabricksGenieSpace` | Can Run | 2.17.1 |
 | SQL Warehouse | `DatabricksSQLWarehouse` | CAN USE | 2.16.1 |
 | LLM Endpoint | `DatabricksServingEndpoint` | Can Query | 2.13.1 |
-| Lakebase | `DatabricksLakebase` | databricks_superuser | 3.3.2 |
+| Lakebase | none for Autoscaling (`DatabricksLakebase` is legacy Provisioned only) — use the `postgres` app resource on a Databricks App | — | — |
 
 ---
 
@@ -372,7 +374,7 @@ mlflow.pyfunc.log_model(
 - [ ] ALL Genie Spaces declared via `DatabricksGenieSpace(genie_space_id=...)`
 - [ ] SQL Warehouse declared via `DatabricksSQLWarehouse(warehouse_id=...)`
 - [ ] LLM endpoint declared via `DatabricksServingEndpoint(endpoint_name=...)`
-- [ ] Lakebase (if used) declared via `DatabricksLakebase(database_instance_name=...)`
+- [ ] Lakebase (if used) bound as the `postgres` app resource on the Databricks App (no `DatabricksLakebase` entry; it only supports retired Provisioned instances)
 - [ ] Resources included in `SystemAuthPolicy(resources=[...])`
 - [ ] `auth_policy` parameter passed to `mlflow.pyfunc.log_model()`
 

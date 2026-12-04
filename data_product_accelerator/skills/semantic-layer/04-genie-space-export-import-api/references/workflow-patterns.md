@@ -6,7 +6,7 @@
 
 ```typescript
 interface GenieSpaceExport {
-  version: number;                    // Schema version (currently 1)
+  version: number;                    // Schema version (currently 2)
   config?: GenieSpaceConfig;          // Space-level configuration
   data_sources?: DataSources;         // Tables and metric views
   instructions?: Instructions;         // LLM instructions, TVFs, joins
@@ -80,8 +80,8 @@ interface ColumnConfig {
   description?: string[];
   synonyms?: string[];
   exclude?: boolean;
-  get_example_values?: boolean;      // Sample values for LLM context
-  build_value_dictionary?: boolean;  // Build lookup index for categorical columns
+  enable_format_assistance?: boolean; // Format assistance: sample values/formats for LLM context
+  enable_entity_matching?: boolean;   // Entity matching: lookup index for categorical columns
 }
 ```
 
@@ -96,22 +96,22 @@ interface ColumnConfig {
         "column_configs": [
           {
             "column_name": "store_number",
-            "get_example_values": true,
-            "build_value_dictionary": true
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
           },
           {
             "column_name": "state",
-            "get_example_values": true,
-            "build_value_dictionary": true
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
           },
           {
             "column_name": "store_type",
-            "get_example_values": true,
-            "build_value_dictionary": true
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
           },
           {
             "column_name": "latitude",
-            "get_example_values": true
+            "enable_format_assistance": true
           }
         ]
       }
@@ -122,8 +122,8 @@ interface ColumnConfig {
 
 ### Column Configuration Best Practices
 
-| Column Type | `get_example_values` | `build_value_dictionary` |
-|-------------|---------------------|-------------------------|
+| Column Type | `enable_format_assistance` | `enable_entity_matching` |
+|-------------|---------------------------|--------------------------|
 | **Categorical** (state, brand, type) | `true` | `true` |
 | **Identifier** (store_number, upc_code) | `true` | `true` |
 | **Date/Timestamp** | `true` | `false` |
@@ -131,7 +131,7 @@ interface ColumnConfig {
 | **Boolean** (is_current, is_premium) | `true` | `false` |
 | **High-cardinality text** (description) | `false` | `false` |
 
-**Rule:** Use `build_value_dictionary: true` for columns users will filter by text (e.g., "Copenhagen", "California").
+**Rule:** Use `enable_entity_matching: true` for columns users will filter by text (e.g., "Copenhagen", "California").
 
 ---
 
@@ -161,13 +161,13 @@ interface MetricView {
           },
           {
             "column_name": "brand",
-            "get_example_values": true,
-            "build_value_dictionary": true
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
           },
           {
             "column_name": "store_type",
-            "get_example_values": true,
-            "build_value_dictionary": true
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
           }
         ]
       }
@@ -198,13 +198,14 @@ INTERNAL_ERROR: Failed to retrieve schema from unity catalog
   "data_sources": {
     "metric_views": [
       {
-        "identifier": "catalog.schema.mv_sales",
-        // ✅ NO column_configs - deploys successfully
+        "identifier": "catalog.schema.mv_sales"
       }
     ]
   }
 }
 ```
+
+(No `column_configs` key at all - this deploys successfully.)
 
 **Add Incrementally (Optional):**
 ```json
@@ -216,8 +217,8 @@ INTERNAL_ERROR: Failed to retrieve schema from unity catalog
         "column_configs": [
           {
             "column_name": "store_name",
-            "get_example_values": true,
-            "build_value_dictionary": true
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
           }
         ]
       }
@@ -546,8 +547,8 @@ Include questions that test:
           },
           {
             "column_name": "store_name",
-            "get_example_values": true,
-            "build_value_dictionary": true
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
           }
         ]
       }

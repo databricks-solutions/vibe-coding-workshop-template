@@ -144,7 +144,7 @@ references, and permission configuration issues.
 | App name | Must start with `agent-` prefix | Check the `name` field under `resources.apps` in `databricks.yml` |
 | Genie space ID | Must be the 32-character hex string from the URL | Extract from `https://...cloud.databricks.com/genie/rooms/{SPACE_ID}` |
 | Unity Catalog function reference | Must use `catalog.schema.function_name` format | Verify with `databricks unity-catalog functions list` |
-| Lakebase instance reference | Must use `value` (not `valueFrom`) in `app.yaml` | The instance name is a literal string, not a resource reference |
+| Lakebase endpoint reference | `LAKEBASE_ENDPOINT` uses `valueFrom: postgres` in `app.yaml` | `postgres` must match an app resource named `postgres` (`app.resources[].postgres`, branch + database) in `databricks.yml` |
 
 ### Example: Spotting a valueFrom mismatch
 
@@ -334,8 +334,9 @@ For agents using Lakebase for memory storage (configured in A5):
 | Error | Cause | Fix |
 |-------|-------|-----|
 | `relation 'store' does not exist` | Memory tables not initialized | Run `await store.setup()` locally before deploying |
-| `Unable to resolve :re[LKB] instance` | Wrong instance name or configuration | Verify `LAKEBASE_INSTANCE_NAME` uses `value` (not `valueFrom`) in `app.yaml` and matches the `instance_name` in `databricks.yml` |
-| `permission denied for table store` | Missing Lakebase permissions | Add a `database` resource in `databricks.yml` with `permission: 'CAN_CONNECT_AND_CREATE'` |
+| `Database instance <name> does not exist` | Legacy Provisioned config (`database` app resource key / `instance_name`); Lakebase Provisioned is retired | Use the `postgres` app resource (branch + database) and pass `autoscaling_endpoint=` to the memory library |
+| `LAKEBASE_ENDPOINT` empty / cannot connect | `postgres` app resource not bound | Add `app.resources[].postgres` in `databricks.yml` and set `LAKEBASE_ENDPOINT` with `valueFrom: postgres` in `app.yaml` |
+| `permission denied for table store` | Missing Lakebase permissions | Add a `postgres` app resource in `databricks.yml` with `permission: 'CAN_CONNECT_AND_CREATE'` |
 | Memory not persisting across conversations | Different `user_id` per request | Pass a consistent `user_id` in `custom_inputs` for each user |
 
 ### Initialize tables before deploying
@@ -346,7 +347,7 @@ from databricks_langchain import AsyncDatabricksStore
 
 async def setup_memory():
     async with AsyncDatabricksStore(
-        instance_name='your-lakebase-instance',
+        autoscaling_endpoint='projects/<project>/branches/production/endpoints/primary',
         embedding_endpoint='databricks-gte-large-en',
         embedding_dims=1024,
     ) as store:
@@ -362,10 +363,10 @@ resources:
   apps:
     my_agent:
       resources:
-        - name: 'memory_database'
-          database:
-            instance_name: '<lakebase-instance-name>'
-            database_name: 'postgres'
+        - name: 'postgres'
+          postgres:
+            branch: 'projects/<project>/branches/production'
+            database: 'projects/<project>/branches/production/databases/<db_id>'  # <db_id>: last path segment of `databricks postgres list-databases` .name
             permission: 'CAN_CONNECT_AND_CREATE'
 ```
 
@@ -529,16 +530,16 @@ Always inspect the actual response content.
 await store.setup()
 ```
 
-### DON'T — Use `valueFrom` for Lakebase instance names
+### DON'T — Configure Lakebase by Provisioned instance name
 
 ```yaml
-# WRONG: valueFrom is for resource references
-- name: LAKEBASE_INSTANCE_NAME
-  valueFrom: my-lakebase
-
-# CORRECT: value is for literal strings
+# WRONG: Lakebase Provisioned is retired; there is no instance to name
 - name: LAKEBASE_INSTANCE_NAME
   value: my-lakebase
+
+# CORRECT: resolve the endpoint from the `postgres` app resource
+- name: LAKEBASE_ENDPOINT
+  valueFrom: postgres
 ```
 
 ---

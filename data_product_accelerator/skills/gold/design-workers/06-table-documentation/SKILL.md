@@ -174,7 +174,7 @@ Always filter with `WHERE is_current = true` when joining to facts.
 - [ ] SCD fields use `effective_from`, `effective_to`, `is_current`
 
 ### Column Documentation
-- [ ] Every column has a comment
+- [ ] Every column has a comment, written as the column's `description` in the design YAML (the setup script's `CREATE OR REPLACE` resets comments to the DDL, so comments applied by hand later are lost on the next run)
 - [ ] Comments follow: `[Definition]. Business: [context]. Technical: [details].` format
 - [ ] Surrogate keys document hash generation method
 - [ ] Business keys document source and immutability

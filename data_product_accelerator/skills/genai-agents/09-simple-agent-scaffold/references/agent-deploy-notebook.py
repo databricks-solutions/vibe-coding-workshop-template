@@ -105,7 +105,7 @@ print(result.model_dump(exclude_none=True))
 # MAGIC `auth_policy` and `resources=` are mutually exclusive — put ALL resources inside
 # MAGIC `SystemAuthPolicy.resources`. `DatabricksSQLWarehouse` is mandatory: the Genie
 # MAGIC Space executes its SQL on that warehouse. `UserAuthPolicy` uses `mcp.genie` (the
-# MAGIC Managed MCP scope — NOT `dashboards.genie`, which is the Conversation API) plus
+# MAGIC Managed MCP scope — not the Conversation API scope: `genie` in Apps `user_api_scopes`, `dashboards.genie` in older material) plus
 # MAGIC `sql`.
 
 # COMMAND ----------

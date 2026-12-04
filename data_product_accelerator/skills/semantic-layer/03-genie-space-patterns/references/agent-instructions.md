@@ -270,7 +270,7 @@ Tells Genie to assist with value formatting for the column. Apply to **all dimen
 
 ### enable_entity_matching
 
-Tells Genie to perform fuzzy entity name matching for the column. Apply to **text/categorical
+Tells Genie to build a value dictionary and perform entity name matching for the column (replaces v1 `build_value_dictionary`). Apply to **text/categorical
 columns that users filter by** — names, codes, flags, statuses.
 
 ```json
@@ -283,15 +283,15 @@ columns that users filter by** — names, codes, flags, statuses.
 
 ### Pattern by Column Type
 
-| Column Type | enable_format_assistance | enable_entity_matching | get_example_values | build_value_dictionary |
-|---|---|---|---|---|
-| Date/timestamp | ✅ | ❌ | ✅ | ❌ |
-| Numeric ID (store#) | ✅ | ❌ | ✅ | ❌ |
-| Text name (person, place) | ✅ | ✅ | ✅ | ✅ |
-| Categorical flag (Y/N) | ✅ | ✅ | ✅ | ✅ |
-| Code (zone_code) | ✅ | ❌ | ✅ | ❌ |
-| Numeric measure (sales) | ❌ | ❌ | ❌ | ❌ |
-| Percentage measure | ❌ | ❌ | ❌ | ❌ |
+| Column Type | enable_format_assistance | enable_entity_matching |
+|---|---|---|
+| Date/timestamp | ✅ | ❌ |
+| Numeric ID (store#) | ✅ | ❌ |
+| Text name (person, place) | ✅ | ✅ |
+| Categorical flag (Y/N) | ✅ | ✅ |
+| Code (zone_code) | ✅ | ❌ |
+| Numeric measure (sales) | ❌ | ❌ |
+| Percentage measure | ❌ | ❌ |
 
 ### Synonym Placement
 
@@ -333,7 +333,6 @@ ensures reproducible regeneration.
 TABLE_COLUMNS = {
     "dim_location": [
         {"column_name": "zone_combination",
-         "get_example_values": True, "build_value_dictionary": True,
          "enable_format_assistance": True, "enable_entity_matching": True,
          "synonyms": ["zone", "franchise zone"],
          "description": ["Combined zone code and name for reporting"]},

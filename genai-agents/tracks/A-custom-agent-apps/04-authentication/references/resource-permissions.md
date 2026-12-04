@@ -30,7 +30,7 @@ Primary sources:
 | **UC connection** | `USE CONNECTION` | SQL GRANT | External data source access |
 | **UC model** | `EXECUTE` | SQL GRANT | Invoke registered model |
 | **Prompt Registry (schema)** | `CREATE FUNCTION` + `EXECUTE` + `MANAGE` | SQL GRANT | Store and use prompts |
-| **Lakebase instance** | `Can Connect and Create` | UI / CLI | Managed PostgreSQL |
+| **Lakebase database** (`postgres` app resource) | `Can Connect and Create` | `databricks.yml` / CLI | Managed PostgreSQL (Autoscaling) |
 | **Secret scope** | `Can Read` | CLI / SDK | Read secrets |
 | **Workspace directory** | `Can Edit` | UI / CLI / SDK | File operations |
 | **Dashboard** | `Can View` | UI / CLI / SDK | Read dashboard definitions |
